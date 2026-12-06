@@ -18,6 +18,7 @@ import {
   type PlayGeo,
   type PlaySave,
 } from './play';
+import { badgeUrl, pickBadge, streakBadge, type Badge } from './play-badges';
 
 /**
  * Browser side of /play. State lives in localStorage ("cme-play-v1"): today's
@@ -206,8 +207,35 @@ function start(): void {
     select.replaceChildren(placeholder, ...options);
   }
 
+  /** The main result badge: fixed by the date and the result, so it never changes on refresh. */
+  function resultBadge(): Badge {
+    return pickBadge(date, statusOf(guesses, answers) === 'won', guesses.length);
+  }
+
+  function renderBadges(status: 'won' | 'lost'): void {
+    const badge = resultBadge();
+    const you = q<HTMLElement>(reveal, '[data-you]');
+    you.textContent = badge.line;
+    const img = q<HTMLImageElement>(reveal, '[data-badge-img]');
+    img.src = badgeUrl(badge);
+    img.alt = badge.title;
+
+    // A streak badge shows only after a win, for the highest milestone reached (3, 7 or 30 days).
+    const extra = status === 'won' ? streakBadge(save.streak.count) : undefined;
+    const box = q<HTMLElement>(reveal, '[data-streak-badge]');
+    if (extra) {
+      const small = q<HTMLImageElement>(box, '[data-streak-badge-img]');
+      small.src = badgeUrl(extra);
+      small.alt = extra.title;
+      box.hidden = false;
+    } else {
+      box.hidden = true;
+    }
+  }
+
   function renderReveal(status: 'won' | 'lost'): void {
     const tries = guesses.length;
+    renderBadges(status);
     q<HTMLElement>(reveal, '[data-found]').textContent =
       status === 'won' ? `Found in ${tries} ${tries === 1 ? 'try' : 'tries'}` : 'Not this time';
     q<HTMLElement>(reveal, '[data-name]').textContent = artist!.name;
@@ -311,7 +339,7 @@ function start(): void {
   const shareButton = q<HTMLButtonElement>(reveal, '[data-share]');
   const shareNote = q<HTMLElement>(reveal, '[data-share-note]');
   shareButton.addEventListener('click', async () => {
-    const text = shareText(date, guesses, answers, primary);
+    const text = shareText(date, guesses, answers, primary, resultBadge().title);
     const url = new URL('/play', window.location.origin).toString();
     if (typeof navigator.share === 'function') {
       try {

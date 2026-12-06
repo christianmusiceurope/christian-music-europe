@@ -411,6 +411,7 @@ export function shareText(
   guesses: string[],
   answers: string[],
   primary: string,
+  title?: string,
 ): string {
   const status = statusOf(guesses, answers);
   const squares: string[] = [];
@@ -427,5 +428,6 @@ export function shareText(
   const tries = guesses.length;
   const result =
     status === 'won' ? `Found in ${tries} ${tries === 1 ? 'try' : 'tries'}` : 'Not this time';
-  return `Christian Music Europe: Where in Europe? ${formatPlayDate(date)}\n${squares.join(' ')}\n${result}`;
+  const resultLine = title ? `${result}. ${title}` : result;
+  return `Christian Music Europe: Where in Europe? ${formatPlayDate(date)}\n${squares.join(' ')}\n${resultLine}`;
 }

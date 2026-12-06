@@ -101,6 +101,14 @@ const dataJson = JSON.stringify({ blob: play.blob, countries: play.countries, ge
     </section>
 
     <section class="play-reveal" data-reveal hidden tabindex="-1">
+      <div class="play-badge" data-badge>
+        <p class="play-you" data-you></p>
+        <img class="play-badge-img" data-badge-img width="200" height="240" alt="" decoding="async" />
+        <figure class="play-streak-badge" data-streak-badge hidden>
+          <figcaption>Streak badge</figcaption>
+          <img data-streak-badge-img width="200" height="240" alt="" decoding="async" loading="lazy" />
+        </figure>
+      </div>
       <p class="play-found" data-found></p>
       <h2 class="play-artist" data-name></h2>
       <p class="play-countries" data-countries></p>
@@ -251,6 +259,12 @@ const dataJson = JSON.stringify({ blob: play.blob, countries: play.countries, ge
   }
   .play-pick .btn { cursor: pointer; background: transparent; color: #fff; }
 
+  .play-badge { display: flex; flex-direction: column; align-items: center; text-align: center; margin: 4px 0 20px; }
+  .play-you { font: 700 20px/1.25 var(--body); letter-spacing: 0.01em; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .play-badge-img { display: block; width: 176px; height: auto; aspect-ratio: 200 / 240; }
+  .play-streak-badge { margin: 14px 0 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .play-streak-badge figcaption { font: 700 11px/1 var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: #85CED1; }
+  .play-streak-badge img { display: block; width: 120px; height: auto; aspect-ratio: 200 / 240; }
   .play-found { font: 700 12px/1 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: #FF6A00; margin-bottom: 8px; }
   .play-artist { font: 700 36px/1.05 var(--head); letter-spacing: -0.03em; margin: 0 0 8px; overflow-wrap: anywhere; }
   .play-countries { font: 600 16px/1.4 var(--body); color: #fff; margin-bottom: 16px; }

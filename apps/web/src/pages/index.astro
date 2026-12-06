@@ -4,6 +4,7 @@
  * There is no demo or hardcoded content on this page.
  */
 import ArtistSpotlight from '../components/ArtistSpotlight.astro';
+import PlayEntry from '../components/PlayEntry.astro';
 import EuropeDotMap from '../components/EuropeDotMap.astro';
 import HomeReleases from '../components/HomeReleases.astro';
 import LatestArticles from '../components/LatestArticles.astro';
@@ -36,6 +37,10 @@ const [spotlight, mapData, home] = await Promise.all([getCurrentSpotlight(), get
       <SocialChannels posts={home.posts} companion={{ kind: 'follow' }} />
     </div>
   )}
+
+  <div class="wrap play-entry-wrap">
+    <PlayEntry />
+  </div>
 
   <EuropeDotMap data={mapData} id="countries" showLists={false} linkHref="/countries/" linkLabel="Explore all countries" />
 

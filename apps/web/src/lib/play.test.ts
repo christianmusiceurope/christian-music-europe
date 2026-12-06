@@ -1,0 +1,145 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import grid from '../data/europe-dots.json';
+import {
+  applyResult,
+  countriesSentence,
+  decodePool,
+  encodePool,
+  shownCount,
+  hintFor,
+  nameTiles,
+  parseSave,
+  pickDaily,
+  shareText,
+  statusOf,
+  type PlayArtist,
+  type PlayGeo,
+} from './play';
+
+const geo = {
+  centres: grid.centres,
+  spacingKm: grid.spacingKm,
+  projection: grid.projection,
+} as unknown as PlayGeo;
+
+function artist(slug: string, name = slug, countries: PlayArtist['countries'] = []): PlayArtist {
+  return { slug, name, type: 'Solo', genres: ['Pop'], languages: ['English'], countries };
+}
+
+test('daily pick is stable per date, ignores pool order, and changes across dates', () => {
+  const pool = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((s) => artist(s));
+  const one = pickDaily(pool, '2026-12-06');
+  assert.equal(pickDaily([...pool].reverse(), '2026-12-06')?.slug, one?.slug);
+  const seen = new Set(['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'].map((d) => pickDaily(pool, d)?.slug));
+  assert.ok(seen.size > 1);
+  assert.equal(pickDaily([], '2026-12-06'), undefined);
+});
+
+test('pool encoding round-trips and hides names from the text', () => {
+  const pool = [artist('sondae', 'Sondae', [{ code: 'GB', name: 'United Kingdom', rel: 'based_in', primary: true }])];
+  const blob = encodePool(pool);
+  assert.ok(!blob.includes('Sondae'));
+  assert.ok(!atob(blob).includes('Sondae'));
+  assert.deepEqual(decodePool(blob), pool);
+});
+
+const isLetter = (c: string) => /[\p{L}\p{N}]/u.test(c);
+
+test('letter puzzle: 1 or 2 letters at the start, about half after a miss, never all or none', () => {
+  for (const name of ['Sondae', 'LIN D', 'Park 7', 'Pro Fide', 'Eve & Ossi', "Jean-Luc O'Neil", 'Ab', 'Abc', 'Elle Limebear']) {
+    const letters = Array.from(name).filter(isLetter).length;
+    const shown = [0, 1, 2].map((m) => nameTiles(name, '2026-12-06|x', m).flat().filter((t) => !t.hidden && isLetter(t.text)).length);
+    assert.equal(shown[0], letters <= 5 ? 1 : 2, `${name} start`);
+    for (const [m, n] of shown.entries()) {
+      assert.equal(n, shownCount(letters, m), name);
+      assert.ok(n >= 1 && n < letters, `${name}: ${n} of ${letters} at ${m} misses`);
+    }
+    assert.ok(shown[1] >= shown[0] && shown[2] >= shown[1], name);
+    if (letters >= 6) assert.ok(Math.abs(shown[1] - letters / 2) <= 1, `${name} half`);
+    assert.ok(shown[2] <= Math.floor(letters / 2) + 1, `${name} stage 3`);
+    for (const m of [0, 1, 2]) {
+      const tiles = nameTiles(name, '2026-12-06|x', m).flat();
+      assert.ok(tiles.every((t) => (t.hidden ? t.text === '' : t.text.length > 0)));
+    }
+  }
+  const amp = nameTiles('Eve & Ossi', 'seed').flat();
+  assert.ok(amp.some((t) => t.text === '&' && !t.hidden));
+  assert.equal(nameTiles('Eve & Ossi', 'seed').length, 3);
+});
+
+test('letters revealed earlier stay revealed', () => {
+  for (const name of ['Sondae', 'Elle Limebear', 'LIN D', "Jean-Luc O'Neil"]) {
+    const stages = [0, 1, 2].map((m) => nameTiles(name, '2026-12-06|keep', m).flat());
+    for (let m = 1; m < 3; m += 1) {
+      stages[m - 1].forEach((tile, i) => {
+        if (!tile.hidden) assert.deepEqual(stages[m][i], tile, `${name} tile ${i} at ${m}`);
+      });
+    }
+  }
+});
+
+test('letter puzzle is deterministic per seed and differs across seeds', () => {
+  const a = JSON.stringify(nameTiles('Elle Limebear', '2026-12-06|elle'));
+  assert.equal(JSON.stringify(nameTiles('Elle Limebear', '2026-12-06|elle')), a);
+  const others = ['2026-12-07|elle', '2026-12-08|elle', '2026-12-09|elle'].map((s) => JSON.stringify(nameTiles('Elle Limebear', s)));
+  assert.ok(others.some((o) => o !== a));
+});
+
+test('hint points the right way and the distance is plausible', () => {
+  const fiToGb = hintFor('FI', ['GB'], geo);
+  assert.ok(fiToGb);
+  assert.ok(fiToGb.km > 1700 && fiToGb.km < 2100, String(fiToGb.km));
+  assert.ok(['west', 'west-southwest', 'west-northwest'].includes(fiToGb.direction), fiToGb.direction);
+  const ptToGb = hintFor('PT', ['GB'], geo);
+  assert.ok(ptToGb && ptToGb.km > 1400 && ptToGb.km < 1900, String(ptToGb?.km));
+  assert.ok(['north', 'north-northeast', 'north-northwest'].includes(ptToGb.direction), ptToGb.direction);
+  assert.match(fiToGb.text, /^About [\d,]+ km /);
+  // Nearest answer wins for multi-country artists.
+  const dePicked = hintFor('DE', ['GB', 'PT'], geo);
+  assert.ok(dePicked && dePicked.km < 1200);
+  assert.equal(hintFor('ZZ', ['GB'], geo), undefined);
+});
+
+test('countries sentence uses only association data', () => {
+  assert.equal(
+    countriesSentence({
+      name: 'Sondae',
+      countries: [
+        { code: 'PT', name: 'Portugal', rel: 'origin', primary: false },
+        { code: 'GB', name: 'United Kingdom', rel: 'based_in', primary: true },
+      ],
+    }),
+    'Sondae is based in the United Kingdom, with roots in Portugal.',
+  );
+  assert.equal(
+    countriesSentence({ name: 'LIN D', countries: [{ code: 'SE', name: 'Sweden', rel: 'origin', primary: true }] }),
+    'LIN D is from Sweden.',
+  );
+  assert.equal(countriesSentence({ name: 'X', countries: [] }), '');
+});
+
+test('status, streak and save parsing', () => {
+  assert.equal(statusOf([], ['GB']), 'playing');
+  assert.equal(statusOf(['FI', 'GB'], ['GB', 'PT']), 'won');
+  assert.equal(statusOf(['FI', 'DE', 'NO'], ['GB']), 'lost');
+  const s0 = { count: 0, best: 0, lastWin: null };
+  const s1 = applyResult(s0, '2026-12-06', true);
+  const s2 = applyResult(s1, '2026-12-07', true);
+  assert.deepEqual(s2, { count: 2, best: 2, lastWin: '2026-12-07' });
+  assert.deepEqual(applyResult(s2, '2026-12-07', true), s2);
+  assert.deepEqual(applyResult(s2, '2026-12-09', true), { count: 1, best: 2, lastWin: '2026-12-09' });
+  assert.equal(applyResult(s2, '2026-12-08', false).count, 0);
+  assert.deepEqual(parseSave('not json').streak, s0);
+  assert.equal(parseSave(JSON.stringify({ day: { date: '2026-12-06', guesses: ['GB', 3] }, streak: { count: 2 } })).day?.guesses.length, 1);
+});
+
+test('share text is spoiler-free', () => {
+  const text = shareText('2026-12-06', ['FI', 'GB'], ['GB', 'PT'], geo);
+  assert.match(text, /Where in Europe\? 6 Dec 2026/);
+  assert.match(text, /Found in 2 tries/);
+  assert.ok(!/Finland|United Kingdom|Portugal|Sondae|Pop|English/.test(text));
+  const lost = shareText('2026-12-06', ['FI', 'DE', 'NO'], ['GB'], geo);
+  assert.match(lost, /Not this time/);
+  assert.equal([...lost.matchAll(/\u{1F7E7}/gu)].length, 3);
+});

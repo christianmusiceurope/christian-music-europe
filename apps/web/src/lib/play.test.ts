@@ -8,6 +8,7 @@ import {
   encodePool,
   shownCount,
   hintFor,
+  roundKm,
   nameTiles,
   parseSave,
   pickDaily,
@@ -17,14 +18,8 @@ import {
   clueGroups,
   clueLabel,
   type PlayArtist,
-  type PlayGeo,
 } from './play';
-
-const geo = {
-  centres: grid.centres,
-  spacingKm: grid.spacingKm,
-  projection: grid.projection,
-} as unknown as PlayGeo;
+import { CAPITALS, capitalOf } from './play-capitals';
 
 function artist(slug: string, name = slug, countries: PlayArtist['countries'] = []): PlayArtist {
   return { slug, name, type: 'Solo', genres: ['Pop'], languages: ['English'], countries };
@@ -115,19 +110,46 @@ test('letter puzzle is deterministic per seed and differs across seeds', () => {
   assert.ok(others.some((o) => o !== a));
 });
 
-test('hint points the right way and the distance is plausible', () => {
-  const fiToGb = hintFor('FI', ['GB'], geo);
+test('hint is capital to capital, 8-point, and names the guessed capital', () => {
+  const fiToGb = hintFor('FI', 'GB');
   assert.ok(fiToGb);
-  assert.ok(fiToGb.km > 1700 && fiToGb.km < 2100, String(fiToGb.km));
-  assert.ok(['west', 'west-southwest', 'west-northwest'].includes(fiToGb.direction), fiToGb.direction);
-  const ptToGb = hintFor('PT', ['GB'], geo);
-  assert.ok(ptToGb && ptToGb.km > 1400 && ptToGb.km < 1900, String(ptToGb?.km));
-  assert.ok(['north', 'north-northeast', 'north-northwest'].includes(ptToGb.direction), ptToGb.direction);
-  assert.match(fiToGb.text, /^About [\d,]+ km /);
-  // Nearest answer wins for multi-country artists.
-  const dePicked = hintFor('DE', ['GB', 'PT'], geo);
-  assert.ok(dePicked && dePicked.km < 1200);
-  assert.equal(hintFor('ZZ', ['GB'], geo), undefined);
+  assert.ok(fiToGb.km > 1750 && fiToGb.km < 1900, String(fiToGb.km));
+  assert.equal(roundKm(fiToGb.km), 1800);
+  assert.equal(fiToGb.direction, 'west');
+  assert.equal(fiToGb.text, 'About 1,800 km west of Helsinki');
+
+  const seToDe = hintFor('SE', 'DE');
+  assert.ok(seToDe);
+  assert.ok(seToDe.km > 750 && seToDe.km < 850, String(seToDe.km));
+  assert.equal(roundKm(seToDe.km), 800);
+  assert.equal(seToDe.direction, 'southwest');
+  assert.equal(seToDe.text, 'About 800 km southwest of Stockholm');
+
+  const ptToGb = hintFor('PT', 'GB');
+  assert.ok(ptToGb && ptToGb.km > 1400 && ptToGb.km < 1700, String(ptToGb?.km));
+  assert.equal(ptToGb.direction, 'northeast');
+  assert.match(ptToGb.text, /of Lisbon$/);
+
+  // Multi-country artist: always the primary capital, not the nearest.
+  // Spain is much nearer Lisbon than London, but Sondae's primary country is GB.
+  const fromSpainToPrimary = hintFor('ES', 'GB');
+  const fromSpainToLisbon = hintFor('ES', 'PT');
+  assert.ok(fromSpainToPrimary && fromSpainToLisbon);
+  assert.ok(fromSpainToLisbon.km < fromSpainToPrimary.km);
+  assert.equal(fromSpainToPrimary.text, 'About 1,300 km north of Madrid');
+  assert.match(fromSpainToPrimary.text, /of Madrid$/);
+  assert.equal(capitalOf('NL')?.name, 'Amsterdam');
+  assert.equal(hintFor('ZZ', 'GB'), undefined);
+  assert.equal(hintFor('FI', 'FI'), undefined);
+});
+
+test('every guessable country has a capital, including the small states', () => {
+  const missing = Object.keys(grid.dots).filter((code) => !capitalOf(code));
+  assert.deepEqual(missing, [], `missing capitals: ${missing.join(', ')}`);
+  for (const code of ['AD', 'LI', 'MC', 'SM', 'VA', 'MT', 'LU', 'XK']) {
+    assert.ok(capitalOf(code), code);
+  }
+  assert.ok(Object.keys(CAPITALS).length >= Object.keys(grid.dots).length);
 });
 
 test('countries sentence uses only association data', () => {
@@ -164,11 +186,11 @@ test('status, streak and save parsing', () => {
 });
 
 test('share text is spoiler-free', () => {
-  const text = shareText('2026-12-06', ['FI', 'GB'], ['GB', 'PT'], geo);
+  const text = shareText('2026-12-06', ['FI', 'GB'], ['GB', 'PT'], 'GB');
   assert.match(text, /Where in Europe\? 6 Dec 2026/);
   assert.match(text, /Found in 2 tries/);
   assert.ok(!/Finland|United Kingdom|Portugal|Sondae|Pop|English/.test(text));
-  const lost = shareText('2026-12-06', ['FI', 'DE', 'NO'], ['GB'], geo);
+  const lost = shareText('2026-12-06', ['FI', 'DE', 'NO'], ['GB'], 'GB');
   assert.match(lost, /Not this time/);
   assert.equal([...lost.matchAll(/\u{1F7E7}/gu)].length, 3);
 });

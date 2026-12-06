@@ -1,4 +1,5 @@
 import { addCalendarDays } from './dates';
+import { capitalOf } from './play-capitals';
 
 /**
  * Pure logic for /play ("Where in Europe?"). No Sanity, no DOM, no import.meta.env,
@@ -263,16 +264,11 @@ export function bearingDeg(a: { lat: number; lng: number }, b: { lat: number; ln
   return (Math.atan2(y, x) / RAD + 360) % 360;
 }
 
-const WIND16 = [
-  'north', 'north-northeast', 'northeast', 'east-northeast',
-  'east', 'east-southeast', 'southeast', 'south-southeast',
-  'south', 'south-southwest', 'southwest', 'west-southwest',
-  'west', 'west-northwest', 'northwest', 'north-northwest',
-];
+const WIND8 = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 const ARROWS8 = ['\u2191', '\u2197', '\u2192', '\u2198', '\u2193', '\u2199', '\u2190', '\u2196'];
 
 export function compassName(bearing: number): string {
-  return WIND16[Math.round((((bearing % 360) + 360) % 360) / 22.5) % 16];
+  return WIND8[Math.round((((bearing % 360) + 360) % 360) / 45) % 8];
 }
 
 export function compassArrow(bearing: number): string {
@@ -289,31 +285,27 @@ export type Hint = {
   bearing: number;
   direction: string;
   arrow: string;
-  /** "About 1,900 km west-southwest" */
+  /** "About 1,400 km southwest of Stockholm" */
   text: string;
 };
 
-/** Hint from the guessed country towards the nearest correct country, centre to centre. */
-export function hintFor(guess: string, answers: string[], geo: PlayGeo): Hint | undefined {
-  const from = geo.centres[guess];
-  if (!from) return undefined;
-  const a = gridToLatLng(from, geo);
-  let best: { km: number; bearing: number } | undefined;
-  for (const code of answers) {
-    const to = geo.centres[code];
-    if (!to) continue;
-    const b = gridToLatLng(to, geo);
-    const km = haversineKm(a, b);
-    if (!best || km < best.km) best = { km, bearing: bearingDeg(a, b) };
-  }
-  if (!best) return undefined;
-  const direction = compassName(best.bearing);
-  const arrow = compassArrow(best.bearing);
-  const text =
-    best.km < 100
-      ? `Very close, ${direction}`
-      : `About ${roundKm(best.km).toLocaleString('en-GB')} km ${direction}`;
-  return { km: best.km, bearing: best.bearing, direction, arrow, text };
+/**
+ * Hint from the guessed capital toward the artist's primary European capital.
+ * Any linked European country still counts as a correct guess; only the hint
+ * target is the primary country.
+ */
+export function hintFor(guess: string, primary: string): Hint | undefined {
+  const from = capitalOf(guess);
+  const to = capitalOf(primary);
+  if (!from || !to || guess === primary) return undefined;
+  const a = { lat: from.lat, lng: from.lng };
+  const b = { lat: to.lat, lng: to.lng };
+  const km = haversineKm(a, b);
+  const bearing = bearingDeg(a, b);
+  const direction = compassName(bearing);
+  const arrow = compassArrow(bearing);
+  const text = `About ${roundKm(km).toLocaleString('en-GB')} km ${direction} of ${from.name}`;
+  return { km, bearing, direction, arrow, text };
 }
 
 /* ---------- results explanation ---------- */
@@ -418,7 +410,7 @@ export function shareText(
   date: string,
   guesses: string[],
   answers: string[],
-  geo: PlayGeo,
+  primary: string,
 ): string {
   const status = statusOf(guesses, answers);
   const squares: string[] = [];
@@ -427,7 +419,7 @@ export function shareText(
       squares.push('\u{1F7EA}');
       break;
     }
-    const hint = hintFor(g, answers, geo);
+    const hint = hintFor(g, primary);
     squares.push(`\u{1F7E7}${hint?.arrow ?? ''}`);
   }
   while (squares.length < MAX_TRIES && status !== 'won') squares.push('\u2B1B');

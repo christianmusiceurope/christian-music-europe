@@ -96,8 +96,8 @@ function start(): void {
   pool = [];
 
   const answers = artist.countries.map((c) => c.code);
+  const primary = artist.countries.find((c) => c.primary)?.code ?? artist.countries[0]!.code;
   const countryNames = new Map(data.countries.map((c) => [c.code, c.name]));
-  const geo = data.geo;
 
   let save = readSave();
   let guesses: string[] =
@@ -164,7 +164,7 @@ function start(): void {
     const hints = q<HTMLElement>(board, '[data-hints]');
     hints.replaceChildren(
       ...guesses.map((code) => {
-        const hint = hintFor(code, answers, geo);
+        const hint = hintFor(code, primary);
         const li = el('li', 'play-hint');
         li.append(el('b', undefined, countryNames.get(code) ?? code));
         const line = el('span');
@@ -311,7 +311,7 @@ function start(): void {
   const shareButton = q<HTMLButtonElement>(reveal, '[data-share]');
   const shareNote = q<HTMLElement>(reveal, '[data-share-note]');
   shareButton.addEventListener('click', async () => {
-    const text = shareText(date, guesses, answers, geo);
+    const text = shareText(date, guesses, answers, primary);
     const url = new URL('/play', window.location.origin).toString();
     if (typeof navigator.share === 'function') {
       try {

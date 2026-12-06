@@ -31,6 +31,71 @@ export type PlayArtist = {
   spotify?: string;
 };
 
+/**
+ * Clue-line wording. Type is a chip, then "plays" before genres and "sings in"
+ * before languages. Timing and copy live here so the sentence can be tested
+ * without the DOM. The first word is capitalised; connectors stay lowercase.
+ */
+export function typePhrase(type: string): string {
+  const key = type.trim().toLowerCase();
+  if (key === 'solo' || key === 'solo artist') return 'Solo artist';
+  if (key === 'band') return 'Band';
+  if (key === 'collective') return 'Collective';
+  if (key === 'choir') return 'Choir';
+  const trimmed = type.trim() || 'Artist';
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
+export type CluePart =
+  | { kind: 'type' | 'chip' | 'word'; text: string }
+  | { kind: 'comma' }
+  | { kind: 'sep' };
+
+function isInstrumental(value: string): boolean {
+  return value.trim().toLowerCase() === 'instrumental';
+}
+
+function listChips(items: string[]): CluePart[] {
+  const out: CluePart[] = [];
+  items.forEach((item, i) => {
+    if (i > 0 && i === items.length - 1) out.push({ kind: 'word', text: 'and' });
+    else if (i > 0) out.push({ kind: 'comma' });
+    out.push({ kind: 'chip', text: item });
+  });
+  return out;
+}
+
+/** Structured clue line for the board. Empty genre or language groups are omitted. */
+export function clueParts(artist: Pick<PlayArtist, 'type' | 'genres' | 'languages'>): CluePart[] {
+  const parts: CluePart[] = [{ kind: 'type', text: typePhrase(artist.type) }];
+  const genres = artist.genres.filter((g) => g.trim().length > 0);
+  const languages = artist.languages.filter((l) => l.trim().length > 0 && !isInstrumental(l));
+  if (genres.length) {
+    parts.push({ kind: 'word', text: 'plays' });
+    parts.push(...listChips(genres));
+  }
+  if (languages.length) {
+    if (genres.length) parts.push({ kind: 'sep' });
+    parts.push({ kind: 'word', text: 'sings in' });
+    parts.push(...listChips(languages));
+  }
+  return parts;
+}
+
+/** Screen-reader / test form of the clue line, e.g. "Band plays Pop and Rock · sings in English". */
+export function clueLabel(parts: CluePart[]): string {
+  let out = '';
+  for (const part of parts) {
+    if (part.kind === 'comma') {
+      out = out.trimEnd() + ',';
+      continue;
+    }
+    if (out) out += ' ';
+    out += part.kind === 'sep' ? '·' : part.text;
+  }
+  return out;
+}
+
 export type PlayGeo = {
   /** Map code to [x, y] in grid units (the same numbers europe-dots.json calls centres). */
   centres: Record<string, [number, number]>;

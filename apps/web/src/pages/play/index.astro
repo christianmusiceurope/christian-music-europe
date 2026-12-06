@@ -163,9 +163,44 @@ const dataJson = JSON.stringify({ blob: play.blob, countries: play.countries, ge
   .play-pip.is-miss { background: #FF6A00; }
 
   .play-label { font: 700 11px/1 var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
-  .play-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .play-chip { font: 700 13px/1 var(--body); letter-spacing: 0.02em; color: #fff; border: 1px solid var(--rule); background: var(--bg2); border-radius: 999px; padding: 8px 12px; }
+  .play-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0;
+    row-gap: 6px;
+  }
+  .play-clause {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .play-item {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .play-item .play-chip { margin-right: 0; }
+  .play-chip {
+    display: inline-flex;
+    margin: 2px;
+    font: 700 13px/1 var(--body);
+    letter-spacing: 0.02em;
+    color: #fff;
+    border: 1px solid var(--rule);
+    background: var(--bg2);
+    border-radius: 999px;
+    padding: 8px 12px;
+  }
   .play-chip.is-type { border-color: var(--purple); }
+  .play-join, .play-sep, .play-comma {
+    font: 500 15px/1.4 var(--body);
+    color: var(--muted);
+  }
+  .play-join { margin: 0 4px; white-space: nowrap; }
+  .play-sep { margin: 0 8px 0 6px; }
+  .play-comma { margin: 0 6px 0 0; padding: 0; }
 
   .play-puzzle { margin-top: 2px; }
   .play-tiles { display: flex; flex-wrap: wrap; gap: 10px 14px; }

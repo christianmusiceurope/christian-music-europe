@@ -13,6 +13,9 @@ import {
   pickDaily,
   shareText,
   statusOf,
+  typePhrase,
+  clueParts,
+  clueLabel,
   type PlayArtist,
   type PlayGeo,
 } from './play';
@@ -45,6 +48,24 @@ test('pool encoding round-trips and hides names from the text', () => {
 });
 
 const isLetter = (c: string) => /[\p{L}\p{N}]/u.test(c);
+
+
+test('clue line reads as a sentence, with sensible type wording and omitted edges', () => {
+  const line = (a: { type: string; genres?: string[]; languages?: string[] }) =>
+    clueLabel(clueParts({ type: a.type, genres: a.genres ?? [], languages: a.languages ?? [] }));
+  assert.equal(line({ type: 'Band', genres: ['Pop', 'Rock'], languages: ['English'] }), 'Band plays Pop and Rock · sings in English');
+  assert.equal(line({ type: 'solo', genres: ['Pop'], languages: ['Swedish'] }), 'Solo artist plays Pop · sings in Swedish');
+  assert.equal(line({ type: 'Choir', genres: ['Gospel'], languages: ['Latin'] }), 'Choir plays Gospel · sings in Latin');
+  assert.equal(line({ type: 'Collective', genres: ['Worship'], languages: ['English', 'Spanish', 'Portuguese'] }), 'Collective plays Worship · sings in English, Spanish and Portuguese');
+  assert.equal(line({ type: 'Band', genres: [], languages: ['Finnish'] }), 'Band sings in Finnish');
+  assert.equal(line({ type: 'Band', genres: ['Rock'], languages: [] }), 'Band plays Rock');
+  assert.equal(line({ type: 'Band', genres: ['Instrumental'], languages: ['Instrumental'] }), 'Band plays Instrumental');
+  assert.equal(line({ type: 'Solo' }), 'Solo artist');
+  assert.equal(typePhrase('solo'), 'Solo artist');
+  assert.equal(typePhrase('BAND'), 'Band');
+  const text = line({ type: 'Band', genres: ['Pop'], languages: ['English'] });
+  assert.ok(!/[\u2014\u2013]/.test(text));
+});
 
 test('letter puzzle: 1 or 2 letters at the start, about half after a miss, never all or none', () => {
   for (const name of ['Sondae', 'LIN D', 'Park 7', 'Pro Fide', 'Eve & Ossi', "Jean-Luc O'Neil", 'Ab', 'Abc', 'Elle Limebear']) {

@@ -2,6 +2,8 @@ import { todayInHelsinki } from './dates';
 import {
   MAX_TRIES,
   applyResult,
+  clueLabel,
+  clueParts,
   countriesSentence,
   decodePool,
   formatPlayDate,
@@ -128,10 +130,49 @@ function start(): void {
     );
 
     const chips = q<HTMLElement>(board, '[data-chips]');
+    const parts = clueParts(artist!);
+    chips.setAttribute('aria-label', clueLabel(parts));
+    const renderPart = (part: (typeof parts)[number]): HTMLElement => {
+      if (part.kind === 'type') return el('span', 'play-chip is-type', part.text);
+      if (part.kind === 'chip') return el('span', 'play-chip', part.text);
+      if (part.kind === 'word') return el('span', 'play-join', part.text);
+      if (part.kind === 'comma') return el('span', 'play-comma', ',');
+      return el('span');
+    };
+    const clauses: Array<typeof parts> = [[]];
+    for (const part of parts) {
+      if (part.kind === 'sep') clauses.push([]);
+      else clauses[clauses.length - 1].push(part);
+    }
     chips.replaceChildren(
-      el('span', 'play-chip is-type', artist!.type),
-      ...artist!.genres.map((g) => el('span', 'play-chip', g)),
-      ...artist!.languages.map((l) => el('span', 'play-chip', l)),
+      ...clauses.map((clause, i) => {
+        const wrap = el('span', 'play-clause');
+        if (i > 0) {
+          const sep = el('span', 'play-sep', '\u00b7');
+          sep.setAttribute('aria-hidden', 'true');
+          wrap.append(sep);
+        }
+        const nodes: HTMLElement[] = [];
+        for (let i = 0; i < clause.length; i += 1) {
+          const part = clause[i]!;
+          const next = clause[i + 1];
+          if (part.kind === 'chip' && next?.kind === 'comma') {
+            const item = el('span', 'play-item');
+            item.append(renderPart(part), renderPart(next));
+            nodes.push(item);
+            i += 1;
+          } else if (part.kind === 'word' && part.text === 'and' && next?.kind === 'chip') {
+            const item = el('span', 'play-item');
+            item.append(renderPart(part), renderPart(next));
+            nodes.push(item);
+            i += 1;
+          } else {
+            nodes.push(renderPart(part));
+          }
+        }
+        wrap.append(...nodes);
+        return wrap;
+      }),
     );
 
     const tilesBox = q<HTMLElement>(board, '[data-tiles]');

@@ -14,7 +14,7 @@ import {
   shareText,
   statusOf,
   typePhrase,
-  clueParts,
+  clueGroups,
   clueLabel,
   type PlayArtist,
   type PlayGeo,
@@ -50,17 +50,25 @@ test('pool encoding round-trips and hides names from the text', () => {
 const isLetter = (c: string) => /[\p{L}\p{N}]/u.test(c);
 
 
-test('clue line reads as a sentence, with sensible type wording and omitted edges', () => {
-  const line = (a: { type: string; genres?: string[]; languages?: string[] }) =>
-    clueLabel(clueParts({ type: a.type, genres: a.genres ?? [], languages: a.languages ?? [] }));
-  assert.equal(line({ type: 'Band', genres: ['Pop', 'Rock'], languages: ['English'] }), 'Band plays Pop and Rock · sings in English');
-  assert.equal(line({ type: 'solo', genres: ['Pop'], languages: ['Swedish'] }), 'Solo artist plays Pop · sings in Swedish');
-  assert.equal(line({ type: 'Choir', genres: ['Gospel'], languages: ['Latin'] }), 'Choir plays Gospel · sings in Latin');
-  assert.equal(line({ type: 'Collective', genres: ['Worship'], languages: ['English', 'Spanish', 'Portuguese'] }), 'Collective plays Worship · sings in English, Spanish and Portuguese');
-  assert.equal(line({ type: 'Band', genres: [], languages: ['Finnish'] }), 'Band sings in Finnish');
-  assert.equal(line({ type: 'Band', genres: ['Rock'], languages: [] }), 'Band plays Rock');
-  assert.equal(line({ type: 'Band', genres: ['Instrumental'], languages: ['Instrumental'] }), 'Band plays Instrumental');
-  assert.equal(line({ type: 'Solo' }), 'Solo artist');
+test('clue groups stack as a sentence, with sensible type wording and omitted edges', () => {
+  const of = (a: { type: string; genres?: string[]; languages?: string[] }) =>
+    clueGroups({ type: a.type, genres: a.genres ?? [], languages: a.languages ?? [] });
+  const line = (a: Parameters<typeof of>[0]) => clueLabel(of(a));
+  assert.deepEqual(
+    of({ type: 'Band', genres: ['Pop', 'Rock'], languages: ['English'] }).map((g) => g.label),
+    ['is a', 'plays', 'sings in'],
+  );
+  assert.equal(line({ type: 'Band', genres: ['Pop', 'Rock'], languages: ['English'] }), 'is a Band, plays Pop and Rock, sings in English');
+  assert.equal(line({ type: 'solo', genres: ['Pop'], languages: ['Swedish'] }), 'is a Solo artist, plays Pop, sings in Swedish');
+  assert.equal(line({ type: 'Choir', genres: ['Gospel'], languages: ['Latin'] }), 'is a Choir, plays Gospel, sings in Latin');
+  assert.equal(line({ type: 'Collective', genres: ['Worship'], languages: ['English', 'Spanish', 'Portuguese'] }), 'is a Collective, plays Worship, sings in English, Spanish and Portuguese');
+  assert.equal(line({ type: 'Band', genres: [], languages: ['Finnish'] }), 'is a Band, sings in Finnish');
+  assert.equal(of({ type: 'Band', genres: [], languages: ['Finnish'] }).map((g) => g.label).join('|'), 'is a|sings in');
+  assert.equal(line({ type: 'Band', genres: ['Rock'], languages: [] }), 'is a Band, plays Rock');
+  assert.equal(of({ type: 'Band', genres: ['Rock'], languages: [] }).length, 2);
+  assert.equal(line({ type: 'Band', genres: ['Instrumental'], languages: ['Instrumental'] }), 'is a Band, plays Instrumental');
+  assert.equal(of({ type: 'Band', genres: ['Instrumental'], languages: ['Instrumental'] }).length, 2);
+  assert.equal(line({ type: 'Solo' }), 'is a Solo artist');
   assert.equal(typePhrase('solo'), 'Solo artist');
   assert.equal(typePhrase('BAND'), 'Band');
   const text = line({ type: 'Band', genres: ['Pop'], languages: ['English'] });

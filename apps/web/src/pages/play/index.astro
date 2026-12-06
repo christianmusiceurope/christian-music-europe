@@ -58,12 +58,10 @@ const dataJson = JSON.stringify({ blob: play.blob, countries: play.countries, ge
       </div>
 
       <p class="play-label">Clues</p>
-      <div class="play-chips" data-chips></div>
-
       <div class="play-puzzle">
-        <p class="play-label">The artist's name</p>
         <div class="play-tiles" data-tiles role="img"></div>
       </div>
+      <div class="play-chips" data-chips></div>
 
       <ul class="play-hints" data-hints aria-live="polite"></ul>
 
@@ -163,28 +161,35 @@ const dataJson = JSON.stringify({ blob: play.blob, countries: play.countries, ge
   .play-pip.is-miss { background: #FF6A00; }
 
   .play-label { font: 700 11px/1 var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
+  .play-puzzle { margin: 0 0 14px; }
   .play-chips {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    column-gap: 0;
-    row-gap: 6px;
+    align-items: flex-start;
+    column-gap: 20px;
+    row-gap: 12px;
   }
-  .play-clause {
-    display: inline-flex;
+  .play-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .play-group-label {
+    font: 500 12px/1 var(--body);
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    text-transform: lowercase;
+  }
+  .play-group-chips {
+    display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    gap: 6px;
   }
-  .play-item {
-    display: inline-flex;
-    align-items: center;
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-  .play-item .play-chip { margin-right: 0; }
   .play-chip {
     display: inline-flex;
-    margin: 2px;
     font: 700 13px/1 var(--body);
     letter-spacing: 0.02em;
     color: #fff;
@@ -194,15 +199,7 @@ const dataJson = JSON.stringify({ blob: play.blob, countries: play.countries, ge
     padding: 8px 12px;
   }
   .play-chip.is-type { border-color: var(--purple); }
-  .play-join, .play-sep, .play-comma {
-    font: 500 15px/1.4 var(--body);
-    color: var(--muted);
-  }
-  .play-join { margin: 0 4px; white-space: nowrap; }
-  .play-sep { margin: 0 8px 0 6px; }
-  .play-comma { margin: 0 6px 0 0; padding: 0; }
 
-  .play-puzzle { margin-top: 2px; }
   .play-tiles { display: flex; flex-wrap: wrap; gap: 10px 14px; }
   .play-word { display: flex; gap: 4px; }
   .play-tile {

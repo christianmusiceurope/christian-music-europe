@@ -32,9 +32,9 @@ export type PlayArtist = {
 };
 
 /**
- * Clue-line wording. Type is a chip, then "plays" before genres and "sings in"
- * before languages. Timing and copy live here so the sentence can be tested
- * without the DOM. The first word is capitalised; connectors stay lowercase.
+ * Clue wording. The name tiles sit above these groups. Each group has a small
+ * lowercase label ("is a", "plays", "sings in") above its chip or chips.
+ * A group is omitted when it has nothing to show.
  */
 export function typePhrase(type: string): string {
   const key = type.trim().toLowerCase();
@@ -46,54 +46,35 @@ export function typePhrase(type: string): string {
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }
 
-export type CluePart =
-  | { kind: 'type' | 'chip' | 'word'; text: string }
-  | { kind: 'comma' }
-  | { kind: 'sep' };
+export type ClueGroup = {
+  kind: 'type' | 'genre' | 'language';
+  /** Lowercase connector shown above the chips. */
+  label: string;
+  chips: string[];
+};
 
 function isInstrumental(value: string): boolean {
   return value.trim().toLowerCase() === 'instrumental';
 }
 
-function listChips(items: string[]): CluePart[] {
-  const out: CluePart[] = [];
-  items.forEach((item, i) => {
-    if (i > 0 && i === items.length - 1) out.push({ kind: 'word', text: 'and' });
-    else if (i > 0) out.push({ kind: 'comma' });
-    out.push({ kind: 'chip', text: item });
-  });
-  return out;
+function listAnd(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
-/** Structured clue line for the board. Empty genre or language groups are omitted. */
-export function clueParts(artist: Pick<PlayArtist, 'type' | 'genres' | 'languages'>): CluePart[] {
-  const parts: CluePart[] = [{ kind: 'type', text: typePhrase(artist.type) }];
+/** Groups for the board. Empty genre or language groups are omitted. */
+export function clueGroups(artist: Pick<PlayArtist, 'type' | 'genres' | 'languages'>): ClueGroup[] {
+  const groups: ClueGroup[] = [{ kind: 'type', label: 'is a', chips: [typePhrase(artist.type)] }];
   const genres = artist.genres.filter((g) => g.trim().length > 0);
   const languages = artist.languages.filter((l) => l.trim().length > 0 && !isInstrumental(l));
-  if (genres.length) {
-    parts.push({ kind: 'word', text: 'plays' });
-    parts.push(...listChips(genres));
-  }
-  if (languages.length) {
-    if (genres.length) parts.push({ kind: 'sep' });
-    parts.push({ kind: 'word', text: 'sings in' });
-    parts.push(...listChips(languages));
-  }
-  return parts;
+  if (genres.length) groups.push({ kind: 'genre', label: 'plays', chips: genres });
+  if (languages.length) groups.push({ kind: 'language', label: 'sings in', chips: languages });
+  return groups;
 }
 
-/** Screen-reader / test form of the clue line, e.g. "Band plays Pop and Rock · sings in English". */
-export function clueLabel(parts: CluePart[]): string {
-  let out = '';
-  for (const part of parts) {
-    if (part.kind === 'comma') {
-      out = out.trimEnd() + ',';
-      continue;
-    }
-    if (out) out += ' ';
-    out += part.kind === 'sep' ? '·' : part.text;
-  }
-  return out;
+/** Screen-reader / test form, e.g. "is a Band, plays Pop and Rock, sings in English". */
+export function clueLabel(groups: ClueGroup[]): string {
+  return groups.map((g) => `${g.label} ${listAnd(g.chips)}`).join(', ');
 }
 
 export type PlayGeo = {

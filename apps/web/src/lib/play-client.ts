@@ -3,7 +3,7 @@ import {
   MAX_TRIES,
   applyResult,
   clueLabel,
-  clueParts,
+  clueGroups,
   countriesSentence,
   decodePool,
   formatPlayDate,
@@ -130,47 +130,17 @@ function start(): void {
     );
 
     const chips = q<HTMLElement>(board, '[data-chips]');
-    const parts = clueParts(artist!);
-    chips.setAttribute('aria-label', clueLabel(parts));
-    const renderPart = (part: (typeof parts)[number]): HTMLElement => {
-      if (part.kind === 'type') return el('span', 'play-chip is-type', part.text);
-      if (part.kind === 'chip') return el('span', 'play-chip', part.text);
-      if (part.kind === 'word') return el('span', 'play-join', part.text);
-      if (part.kind === 'comma') return el('span', 'play-comma', ',');
-      return el('span');
-    };
-    const clauses: Array<typeof parts> = [[]];
-    for (const part of parts) {
-      if (part.kind === 'sep') clauses.push([]);
-      else clauses[clauses.length - 1].push(part);
-    }
+    const groups = clueGroups(artist!);
+    chips.setAttribute('aria-label', clueLabel(groups));
     chips.replaceChildren(
-      ...clauses.map((clause, i) => {
-        const wrap = el('span', 'play-clause');
-        if (i > 0) {
-          const sep = el('span', 'play-sep', '\u00b7');
-          sep.setAttribute('aria-hidden', 'true');
-          wrap.append(sep);
+      ...groups.map((group) => {
+        const wrap = el('div', 'play-group');
+        wrap.append(el('span', 'play-group-label', group.label));
+        const row = el('div', 'play-group-chips');
+        for (const text of group.chips) {
+          row.append(el('span', group.kind === 'type' ? 'play-chip is-type' : 'play-chip', text));
         }
-        const nodes: HTMLElement[] = [];
-        for (let i = 0; i < clause.length; i += 1) {
-          const part = clause[i]!;
-          const next = clause[i + 1];
-          if (part.kind === 'chip' && next?.kind === 'comma') {
-            const item = el('span', 'play-item');
-            item.append(renderPart(part), renderPart(next));
-            nodes.push(item);
-            i += 1;
-          } else if (part.kind === 'word' && part.text === 'and' && next?.kind === 'chip') {
-            const item = el('span', 'play-item');
-            item.append(renderPart(part), renderPart(next));
-            nodes.push(item);
-            i += 1;
-          } else {
-            nodes.push(renderPart(part));
-          }
-        }
-        wrap.append(...nodes);
+        wrap.append(row);
         return wrap;
       }),
     );

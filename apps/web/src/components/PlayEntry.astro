@@ -1,0 +1,64 @@
+---
+/**
+ * Entry point to /play from the Discover area (the homepage map section and /countries).
+ * Plain copy, no data: it never names an artist.
+ */
+---
+
+<aside class="play-entry" aria-labelledby="play-entry-title">
+  <div class="play-entry-copy">
+    <p class="play-entry-kicker">Daily game</p>
+    <h3 id="play-entry-title">Where in Europe?</h3>
+    <p>Use the clues to find which country today's artist is from. Three tries, a new artist every day.</p>
+  </div>
+  <a class="btn pur" href="/play/">Play today's game</a>
+</aside>
+
+<style is:global>
+  .play-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    background: var(--bg2);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--orange);
+    padding: 22px 24px;
+    margin: 0 0 32px;
+  }
+  .play-entry-kicker {
+    font: 800 12px/1 var(--body);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 10px;
+  }
+  .play-entry h3 {
+    font: 700 22px/1.15 var(--head);
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+  .play-entry p:not(.play-entry-kicker) {
+    font: 500 15px/1.5 var(--body);
+    color: var(--muted);
+    max-width: 52ch;
+  }
+  .play-entry .btn {
+    flex: none;
+  }
+  .play-entry-wrap {
+    padding-top: 40px;
+  }
+  @media (max-width: 600px) {
+    .play-entry {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 16px;
+      padding: 18px 16px;
+    }
+    .play-entry .btn {
+      justify-content: center;
+      padding: 14px 16px;
+    }
+  }
+</style>

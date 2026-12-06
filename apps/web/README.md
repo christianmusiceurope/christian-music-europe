@@ -30,3 +30,18 @@ Photos are rendered only when `rightsStatus` is `cleared`, unless `PUBLIC_CME_AL
 - The same component runs on the homepage (`<EuropeDotMap showLists={false} ... />`) without the lists; there the country button links to `/countries?country=XX` (keeping the mode). Only `/countries` passes `deepLink`, so only it reads URL parameters.
 - Country badge in the panel: the country's Sanity `flag` image (square, cropped to a circle) when set, otherwise the orange ISO code badge.
 - URL parameters for sharing and testing: `?mode=events`, `?mode=releases`, `?range=all` (events), `?range=90` (releases), `?country=FI`.
+
+## Daily game (`/play`)
+
+"Where in Europe?" lives at `/play`, under the Discover tab, with entry cards on the homepage map section and on `/countries`.
+
+- Data: `src/lib/play-data.ts` reads published artists that have a European country association (read only). The pool ships in the page as an obfuscated blob (`src/lib/play.ts`), so the HTML, title and meta never contain an artist name. This keeps casual players from spoilers. It is not security: someone who reads the script can decode it.
+- The daily artist is picked in the browser from the `Europe/Helsinki` date (`pickDaily`). Every player sees the same artist. Adding or removing artists can change which artist a future date picks.
+- Clues: the name as letter tiles first, then three chip groups in a row, each with a small lowercase label above it ("is a" for type, "plays" for genres, "sings in" for languages). A group is omitted when it is missing or the language is instrumental. Letter tiles: 1 letter visible for names up to 5 letters (2 for longer), the rest empty orange boxes. After the first miss about half the letters show, after the second one more. Earlier letters stay visible. Timing constants sit next to `nameTiles` in `src/lib/play.ts`. Each miss also adds a distance and compass hint, measured capital to capital toward the artist's primary European country (for example "About 1,400 km southwest of Stockholm"). Any linked European country still counts as a correct guess. The result screen explains the link.
+- State is stored in the browser only (`localStorage` key `cme-play-v1`): today's guesses and the win streak.
+- Photo: only a `cleared` photo with a credit is shown, on the result screen.
+- Tests: `npx tsx --test apps/web/src/lib/*.test.ts` from the repository root.
+
+## Analytics
+
+`PUBLIC_CF_WEB_ANALYTICS_TOKEN` adds the Cloudflare Web Analytics beacon to every page. Unset means no script. The token is public, not a secret. The game also dispatches `cme:analytics` DOM events (`play_start`, `play_guess`, `play_finish`, `play_share`, `play_open_artist`) that a later Plausible script can listen to. Nothing listens yet.

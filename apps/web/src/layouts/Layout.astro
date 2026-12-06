@@ -31,6 +31,7 @@ const {
   jsonLd = null,
 } = Astro.props;
 
+const cfAnalyticsToken = import.meta.env.PUBLIC_CF_WEB_ANALYTICS_TOKEN?.trim() || undefined;
 const json = jsonLd ? JSON.stringify(jsonLd).replaceAll('<', '\\u003c') : '';
 ---
 
@@ -53,6 +54,11 @@ const json = jsonLd ? JSON.stringify(jsonLd).replaceAll('<', '\\u003c') : '';
     <link rel="preload" href="/fonts/Manrope-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin />
     <title>{title}</title>
     {json && <script type="application/ld+json" set:html={json} />}
+    {
+      cfAnalyticsToken && (
+        <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: cfAnalyticsToken })} />
+      )
+    }
   </head>
   <body class="bg-charcoal font-sans text-ink antialiased">
     <a class="skip" href="#main">Skip to content</a>

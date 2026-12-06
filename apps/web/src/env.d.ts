@@ -12,6 +12,8 @@ interface ImportMetaEnv {
   readonly PUBLIC_CME_SPOTLIGHT_FIXTURE?: string;
   /** `true` shows the newsletter header button and the bottom signup band. Hidden when unset. */
   readonly PUBLIC_CME_NEWSLETTER?: string;
+  /** Cloudflare Web Analytics site token (public). The beacon script is added only when this is set. */
+  readonly PUBLIC_CF_WEB_ANALYTICS_TOKEN?: string;
 }
 
 interface ImportMeta {

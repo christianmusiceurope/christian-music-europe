@@ -108,22 +108,83 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-/**
- * The artist of the day: the one whose hash(date, slug) is smallest.
- * Same answer for every player on a given Helsinki date, and adding an artist
- * to the pool only changes a past or future day with probability 1/pool size.
- */
-export function pickDaily(pool: PlayArtist[], date: string): PlayArtist | undefined {
-  let best: PlayArtist | undefined;
-  let bestHash = Infinity;
-  for (const artist of pool) {
-    const h = hash32(`${date}|${artist.slug}`);
-    if (h < bestHash || (h === bestHash && best && artist.slug < best.slug)) {
-      best = artist;
-      bestHash = h;
-    }
+/** Artists in a daily round, and the tries each one gets. */
+export const ROUND_SIZE = 10;
+
+/** Day 0 of the round calendar. Dates before it are treated as day 0. */
+const ROUND_EPOCH_UTC = Date.UTC(2026, 0, 1);
+
+function dayNumber(date: string): number {
+  const [y, m, d] = date.split('-').map(Number);
+  if (!y || !m || !d) return 0;
+  return Math.max(0, Math.round((Date.UTC(y, m - 1, d) - ROUND_EPOCH_UTC) / 86_400_000));
+}
+
+function shuffled<T>(items: readonly T[], seed: string): T[] {
+  const out = [...items];
+  const rand = mulberry32(hash32(seed));
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
   }
-  return best;
+  return out;
+}
+
+/**
+ * Move any artist in `avoid` out of the first `window` slots, by swapping it
+ * with the next artist further down that is not in `avoid`. Keeps the order
+ * otherwise, so the result is still deterministic.
+ */
+function keepClear(perm: PlayArtist[], avoid: Set<string>, window: number): PlayArtist[] {
+  const out = [...perm];
+  let j = window;
+  for (let i = 0; i < window && i < out.length; i += 1) {
+    if (!avoid.has(out[i]!.slug)) continue;
+    while (j < out.length && avoid.has(out[j]!.slug)) j += 1;
+    if (j >= out.length) break;
+    [out[i], out[j]] = [out[j]!, out[i]!];
+    j += 1;
+  }
+  return out;
+}
+
+/**
+ * The ten artists of the day. Same list for every player on a Helsinki date,
+ * never a repeat inside a round.
+ *
+ * The pool is dealt in cycles: each cycle is a seeded shuffle of the whole pool
+ * (sorted by slug first, so input order never matters), and a day takes the next
+ * ten places in the endless sequence of cycles. So every artist appears once
+ * before any artist appears again. A round that straddles two cycles takes the
+ * leftovers of one and the start of the next, and the next cycle is arranged so
+ * its first places never repeat those leftovers. A pool too small to deal in
+ * cycles gets a plain per-day shuffle.
+ *
+ * Nothing about past days is stored. Adding or removing an artist reshuffles the
+ * days that follow, which is accepted.
+ */
+export function pickDailyRound(pool: readonly PlayArtist[], date: string): PlayArtist[] {
+  const sorted = [...pool].sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
+  const n = sorted.length;
+  const size = Math.min(ROUND_SIZE, n);
+  if (!size) return [];
+  if (n < size * 2) return shuffled(sorted, `round|${date}`).slice(0, size);
+
+  const first = dayNumber(date) * size;
+  const last = first + size - 1;
+  const firstCycle = Math.floor(first / n);
+  const lastCycle = Math.floor(last / n);
+  const keep = new Map<number, PlayArtist[]>();
+  let prev: PlayArtist[] | null = null;
+  for (let k = 0; k <= lastCycle; k += 1) {
+    let perm = shuffled(sorted, `cycle|${k}`);
+    if (prev) perm = keepClear(perm, new Set(prev.slice(-(size - 1)).map((a) => a.slug)), size - 1);
+    if (k >= firstCycle) keep.set(k, perm);
+    prev = perm;
+  }
+  const round: PlayArtist[] = [];
+  for (let idx = first; idx <= last; idx += 1) round.push(keep.get(Math.floor(idx / n))![idx % n]!);
+  return round;
 }
 
 /* ---------- pool encoding ---------- */
@@ -351,29 +412,47 @@ export function countriesSentence(artist: Pick<PlayArtist, 'name' | 'countries'>
 
 /* ---------- saved state and streak ---------- */
 
-export type Streak = { count: number; best: number; lastWin: string | null };
-export type PlaySave = {
-  day: { date: string; guesses: string[] } | null;
-  streak: Streak;
-};
+/** A streak day is a Helsinki date on which the whole round was finished, at any score. */
+export type Streak = { count: number; best: number; lastDay: string | null };
+
+/**
+ * Today's round only. Nothing about past days is kept.
+ * `roster` fingerprints the ten artists, so a save made against a different list
+ * (the pool changed between visits) is dropped rather than misread.
+ * `seen` counts how many between-artist confirms the player has moved past.
+ */
+export type DayState = { date: string; roster: string; guesses: string[][]; seen: number };
+export type PlaySave = { day: DayState | null; streak: Streak };
 
 export function emptySave(): PlaySave {
-  return { day: null, streak: { count: 0, best: 0, lastWin: null } };
+  return { day: null, streak: { count: 0, best: 0, lastDay: null } };
+}
+
+export function rosterKey(slugs: readonly string[]): string {
+  return hash32(slugs.join('|')).toString(36);
 }
 
 export function parseSave(raw: string | null): PlaySave {
   if (!raw) return emptySave();
   try {
-    const data = JSON.parse(raw) as Partial<PlaySave>;
-    const day =
-      data.day && typeof data.day.date === 'string' && Array.isArray(data.day.guesses)
-        ? { date: data.day.date, guesses: data.day.guesses.filter((g): g is string => typeof g === 'string') }
+    const data = JSON.parse(raw) as { day?: Partial<DayState> | null; streak?: Partial<Streak> };
+    const d = data.day;
+    const day: DayState | null =
+      d && typeof d.date === 'string' && typeof d.roster === 'string' && Array.isArray(d.guesses)
+        ? {
+            date: d.date,
+            roster: d.roster,
+            guesses: d.guesses
+              .slice(0, 100)
+              .map((g) => (Array.isArray(g) ? g.filter((x): x is string => typeof x === 'string') : [])),
+            seen: typeof d.seen === 'number' && d.seen >= 0 ? Math.floor(d.seen) : 0,
+          }
         : null;
     const s = data.streak;
     const streak: Streak = {
       count: typeof s?.count === 'number' ? s.count : 0,
       best: typeof s?.best === 'number' ? s.best : 0,
-      lastWin: typeof s?.lastWin === 'string' ? s.lastWin : null,
+      lastDay: typeof s?.lastDay === 'string' ? s.lastDay : null,
     };
     return { day, streak };
   } catch {
@@ -389,12 +468,47 @@ export function statusOf(guesses: string[], answers: string[]): GameStatus {
   return guesses.length >= MAX_TRIES ? 'lost' : 'playing';
 }
 
-/** Win on consecutive days extends the streak, a loss or a missed day resets it. */
-export function applyResult(streak: Streak, date: string, won: boolean): Streak {
-  if (!won) return { ...streak, count: 0 };
-  if (streak.lastWin === date) return streak;
-  const count = streak.lastWin === addCalendarDays(date, -1) ? streak.count + 1 : 1;
-  return { count, best: Math.max(streak.best, count), lastWin: date };
+/**
+ * Clean up saved guesses for a round: known countries only, no repeats, at most
+ * MAX_TRIES per artist, nothing after a win, and nothing for an artist until the
+ * one before is finished. Always returns one list per artist.
+ */
+export function sanitizeRound(saved: string[][], answers: string[][], known: ReadonlySet<string>): string[][] {
+  const out: string[][] = [];
+  let open = true;
+  for (let i = 0; i < answers.length; i += 1) {
+    let g = open ? [...new Set(saved[i] ?? [])].filter((c) => known.has(c)).slice(0, MAX_TRIES) : [];
+    const win = g.findIndex((c) => answers[i]!.includes(c));
+    if (win >= 0) g = g.slice(0, win + 1);
+    out.push(g);
+    if (statusOf(g, answers[i]!) === 'playing') open = false;
+  }
+  return out;
+}
+
+export type RoundSummary = {
+  statuses: GameStatus[];
+  /** Artists finished so far, counted from the first. */
+  finished: number;
+  /** Artists found. One point each, whatever the try. */
+  score: number;
+  total: number;
+  done: boolean;
+};
+
+export function summarizeRound(guesses: string[][], answers: string[][]): RoundSummary {
+  const statuses = answers.map((a, i) => statusOf(guesses[i] ?? [], a));
+  let finished = 0;
+  while (finished < statuses.length && statuses[finished] !== 'playing') finished += 1;
+  const score = statuses.filter((s) => s === 'won').length;
+  return { statuses, finished, score, total: answers.length, done: finished === answers.length && answers.length > 0 };
+}
+
+/** Finishing a round extends the streak on consecutive days. A missed day starts again at 1. */
+export function applyFinish(streak: Streak, date: string): Streak {
+  if (streak.lastDay === date) return streak;
+  const count = streak.lastDay === addCalendarDays(date, -1) ? streak.count + 1 : 1;
+  return { count, best: Math.max(streak.best, count), lastDay: date };
 }
 
 /* ---------- share ---------- */
@@ -405,29 +519,17 @@ export function formatPlayDate(date: string): string {
   return `${d} ${months[(m || 1) - 1]} ${y}`;
 }
 
-/** Spoiler-free: squares and direction arrows only, never a name, genre, language or country. */
-export function shareText(
-  date: string,
-  guesses: string[],
-  answers: string[],
-  primary: string,
-  title?: string,
-): string {
-  const status = statusOf(guesses, answers);
-  const squares: string[] = [];
-  for (const g of guesses) {
-    if (answers.includes(g)) {
-      squares.push('\u{1F7EA}');
-      break;
-    }
-    const hint = hintFor(g, primary);
-    squares.push(`\u{1F7E7}${hint?.arrow ?? ''}`);
-  }
-  while (squares.length < MAX_TRIES && status !== 'won') squares.push('\u2B1B');
-  if (status === 'won' && squares.length < MAX_TRIES) squares.push(...Array(MAX_TRIES - squares.length).fill('\u2B1B'));
-  const tries = guesses.length;
-  const result =
-    status === 'won' ? `Found in ${tries} ${tries === 1 ? 'try' : 'tries'}` : 'Not this time';
-  const resultLine = title ? `${result}. ${title}` : result;
-  return `Christian Music Europe: Where in Europe? ${formatPlayDate(date)}\n${squares.join(' ')}\n${resultLine}`;
+/**
+ * Spoiler-free: one purple (found) or orange (missed) square per artist, in two
+ * rows of five, then the score and the badge title. Never a name, genre,
+ * language or country.
+ */
+export function shareText(date: string, statuses: readonly GameStatus[], title?: string): string {
+  const squares = statuses.map((s) => (s === 'won' ? '\u{1F7EA}' : '\u{1F7E7}'));
+  const rows: string[] = [];
+  for (let i = 0; i < squares.length; i += 5) rows.push(squares.slice(i, i + 5).join(' '));
+  const score = statuses.filter((s) => s === 'won').length;
+  const result = `${score}/${statuses.length}`;
+  const last = title ? `${result}. ${title}` : result;
+  return `Christian Music Europe: Where in Europe? ${formatPlayDate(date)}\n${rows.join('\n')}\n${last}`;
 }

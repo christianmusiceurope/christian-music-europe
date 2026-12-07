@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import grid from '../data/europe-dots.json';
 import {
-  applyResult,
+  applyFinish,
+  ROUND_SIZE,
+  MAX_TRIES,
+  rosterKey,
+  sanitizeRound,
+  summarizeRound,
   countriesSentence,
   decodePool,
   encodePool,
@@ -11,7 +16,7 @@ import {
   roundKm,
   nameTiles,
   parseSave,
-  pickDaily,
+  pickDailyRound,
   shareText,
   statusOf,
   typePhrase,
@@ -25,13 +30,55 @@ function artist(slug: string, name = slug, countries: PlayArtist['countries'] = 
   return { slug, name, type: 'Solo', genres: ['Pop'], languages: ['English'], countries };
 }
 
-test('daily pick is stable per date, ignores pool order, and changes across dates', () => {
-  const pool = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((s) => artist(s));
-  const one = pickDaily(pool, '2026-12-06');
-  assert.equal(pickDaily([...pool].reverse(), '2026-12-06')?.slug, one?.slug);
-  const seen = new Set(['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'].map((d) => pickDaily(pool, d)?.slug));
-  assert.ok(seen.size > 1);
-  assert.equal(pickDaily([], '2026-12-06'), undefined);
+const slugs = (round: PlayArtist[]) => round.map((x) => x.slug);
+const poolOf = (n: number) => Array.from({ length: n }, (_, i) => artist(`artist-${String(i).padStart(3, '0')}`));
+const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+test('a round is ten artists, stable per date, independent of pool order', () => {
+  const pool = poolOf(143);
+  const one = pickDailyRound(pool, '2026-12-07');
+  assert.equal(one.length, ROUND_SIZE);
+  assert.deepEqual(slugs(pickDailyRound([...pool].reverse(), '2026-12-07')), slugs(one));
+  assert.notDeepEqual(slugs(pickDailyRound(pool, '2026-12-08')), slugs(one));
+  assert.deepEqual(pickDailyRound([], '2026-12-07'), []);
+});
+
+test('no repeats inside a round, across years of dates, including cycle boundaries', () => {
+  for (const n of [143, 40, 25, 20]) {
+    const pool = poolOf(n);
+    for (let d = 0; d < 400; d += 1) {
+      const round = pickDailyRound(pool, addDays('2026-12-07', d));
+      assert.equal(round.length, ROUND_SIZE);
+      assert.equal(new Set(slugs(round)).size, ROUND_SIZE, `pool ${n}, day ${d}`);
+    }
+  }
+});
+
+test('every artist appears once before any artist repeats', () => {
+  for (const n of [143, 60, 25]) {
+    const pool = poolOf(n);
+    const sequence: string[] = [];
+    // 2026-01-01 is day 0 of the round calendar, so the day sequence lines up with the cycles.
+    for (let d = 0; d < Math.ceil(n / ROUND_SIZE) * 6; d += 1) sequence.push(...slugs(pickDailyRound(pool, addDays('2026-01-01', d))));
+    // Cut the day sequence into windows of one full pool: each must hold every artist exactly once.
+    for (let start = 0; start + n <= sequence.length; start += n) {
+      assert.equal(new Set(sequence.slice(start, start + n)).size, n, `pool ${n}, window at ${start}`);
+    }
+  }
+});
+
+test('143 artists cycle in about 14 days', () => {
+  const pool = poolOf(143);
+  const seen = new Set<string>();
+  for (let d = 0; d < 14; d += 1) for (const x of pickDailyRound(pool, addDays('2026-01-01', d))) seen.add(x.slug);
+  assert.equal(seen.size, 140);
+  for (const x of pickDailyRound(pool, addDays('2026-01-01', 14))) seen.add(x.slug);
+  assert.equal(seen.size, 143);
+});
+
+test('a small pool gives a shorter round without repeats', () => {
+  assert.equal(pickDailyRound(poolOf(6), '2026-12-07').length, 6);
+  assert.equal(new Set(slugs(pickDailyRound(poolOf(14), '2026-12-09'))).size, 10);
 });
 
 test('pool encoding round-trips and hides names from the text', () => {
@@ -170,27 +217,62 @@ test('countries sentence uses only association data', () => {
   assert.equal(countriesSentence({ name: 'X', countries: [] }), '');
 });
 
-test('status, streak and save parsing', () => {
+test('status and per-artist tries', () => {
+  assert.equal(MAX_TRIES, 3);
   assert.equal(statusOf([], ['GB']), 'playing');
   assert.equal(statusOf(['FI', 'GB'], ['GB', 'PT']), 'won');
+  assert.equal(statusOf(['FI', 'DE'], ['GB']), 'playing');
   assert.equal(statusOf(['FI', 'DE', 'NO'], ['GB']), 'lost');
-  const s0 = { count: 0, best: 0, lastWin: null };
-  const s1 = applyResult(s0, '2026-12-06', true);
-  const s2 = applyResult(s1, '2026-12-07', true);
-  assert.deepEqual(s2, { count: 2, best: 2, lastWin: '2026-12-07' });
-  assert.deepEqual(applyResult(s2, '2026-12-07', true), s2);
-  assert.deepEqual(applyResult(s2, '2026-12-09', true), { count: 1, best: 2, lastWin: '2026-12-09' });
-  assert.equal(applyResult(s2, '2026-12-08', false).count, 0);
-  assert.deepEqual(parseSave('not json').streak, s0);
-  assert.equal(parseSave(JSON.stringify({ day: { date: '2026-12-06', guesses: ['GB', 3] }, streak: { count: 2 } })).day?.guesses.length, 1);
 });
 
-test('share text is spoiler-free', () => {
-  const text = shareText('2026-12-06', ['FI', 'GB'], ['GB', 'PT'], 'GB');
-  assert.match(text, /Where in Europe\? 6 Dec 2026/);
-  assert.match(text, /Found in 2 tries/);
-  assert.ok(!/Finland|United Kingdom|Portugal|Sondae|Pop|English/.test(text));
-  const lost = shareText('2026-12-06', ['FI', 'DE', 'NO'], ['GB'], 'GB');
-  assert.match(lost, /Not this time/);
-  assert.equal([...lost.matchAll(/\u{1F7E7}/gu)].length, 3);
+test('a streak day is a finished round, any score; a missed day starts again', () => {
+  const s0 = { count: 0, best: 0, lastDay: null };
+  const s1 = applyFinish(s0, '2026-12-06');
+  const s2 = applyFinish(s1, '2026-12-07');
+  assert.deepEqual(s2, { count: 2, best: 2, lastDay: '2026-12-07' });
+  assert.deepEqual(applyFinish(s2, '2026-12-07'), s2);
+  assert.deepEqual(applyFinish(s2, '2026-12-09'), { count: 1, best: 2, lastDay: '2026-12-09' });
+});
+
+test('round summary counts one point per found artist, in order', () => {
+  const answers = [['GB'], ['FI'], ['SE']];
+  const none = summarizeRound([[], [], []], answers);
+  assert.deepEqual([none.finished, none.score, none.done], [0, 0, false]);
+  const mid = summarizeRound([['DE', 'GB'], ['NO', 'DK', 'IS'], []], answers);
+  assert.deepEqual(mid.statuses, ['won', 'lost', 'playing']);
+  assert.deepEqual([mid.finished, mid.score, mid.done], [2, 1, false]);
+  const full = summarizeRound([['GB'], ['FI'], ['NO', 'DK', 'IS']], answers);
+  assert.deepEqual([full.finished, full.score, full.done, full.total], [3, 2, true, 3]);
+});
+
+test('saved guesses are cleaned: known countries, no repeats, at most 3, nothing after a win or past an open artist', () => {
+  const answers = [['GB'], ['FI'], ['SE']];
+  const known = new Set(['GB', 'FI', 'SE', 'DE', 'NO']);
+  const out = sanitizeRound([['DE', 'DE', 'XX', 'GB', 'NO'], ['NO'], ['SE']], answers, known);
+  assert.deepEqual(out, [['DE', 'GB'], ['NO'], []]);
+  assert.deepEqual(sanitizeRound([], answers, known), [[], [], []]);
+});
+
+test('save parsing is tolerant, and rejects the old one-artist shape', () => {
+  assert.deepEqual(parseSave('not json').streak, { count: 0, best: 0, lastDay: null });
+  assert.equal(parseSave(null).day, null);
+  const day = parseSave(JSON.stringify({ day: { date: '2026-12-07', roster: 'abc', guesses: [['GB', 3], 'x'], seen: 2 }, streak: { count: 2 } })).day;
+  assert.deepEqual(day, { date: '2026-12-07', roster: 'abc', guesses: [['GB'], []], seen: 2 });
+  assert.equal(parseSave(JSON.stringify({ day: { date: '2026-12-06', guesses: ['GB'] }, streak: {} })).day, null);
+  assert.notEqual(rosterKey(['a', 'b']), rosterKey(['b', 'a']));
+});
+
+test('share text is ten spoiler-free squares in two rows, then the score', () => {
+  const P = '\u{1F7EA}';
+  const O = '\u{1F7E7}';
+  const statuses = [...'1101111011'].map((c) => (c === '1' ? 'won' : 'lost')) as Array<'won' | 'lost'>;
+  assert.equal(
+    shareText('2026-12-07', statuses, 'Headliner'),
+    `Christian Music Europe: Where in Europe? 7 Dec 2026\n${[P, P, O, P, P].join(' ')}\n${[P, P, O, P, P].join(' ')}\n8/10. Headliner`,
+  );
+  const all = shareText('2026-12-07', Array(10).fill('won'), 'Perfect Pitch');
+  assert.ok(all.endsWith('10/10. Perfect Pitch'));
+  assert.equal([...all.matchAll(/\u{1F7E7}/gu)].length, 0);
+  assert.ok(!/\u2014/.test(all));
+  assert.ok(shareText('2026-12-07', statuses).endsWith('\n8/10'));
 });

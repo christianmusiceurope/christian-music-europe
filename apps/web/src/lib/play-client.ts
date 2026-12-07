@@ -1,7 +1,7 @@
 import { todayInHelsinki } from './dates';
 import {
   MAX_TRIES,
-  applyResult,
+  applyFinish,
   clueLabel,
   clueGroups,
   countriesSentence,
@@ -10,38 +10,44 @@ import {
   hintFor,
   nameTiles,
   parseSave,
-  pickDaily,
+  pickDailyRound,
   puzzleLabel,
+  rosterKey,
+  sanitizeRound,
   shareText,
   statusOf,
+  summarizeRound,
   type PlayArtist,
   type PlayGeo,
   type PlaySave,
 } from './play';
-import { badgeUrl, pickBadge, streakBadge, type Badge } from './play-badges';
+import { badgeUrl, pickBadge, resultTier, streakBadge } from './play-badges';
 
 /**
- * Browser side of /play. State lives in localStorage ("cme-play-v1"): today's
- * guesses plus the win streak. Nothing is sent anywhere.
+ * Browser side of /play: ten artists a day, three tries each. State lives in
+ * localStorage ("cme-play-v2"): today's guesses per artist plus the streak.
+ * Nothing is sent anywhere.
  */
 
-const STORAGE_KEY = 'cme-play-v1';
+const STORAGE_KEY = 'cme-play-v2';
 
 type PageData = { blob: string; countries: Array<{ code: string; name: string }>; geo: PlayGeo };
 
 /**
  * Analytics hook. Nothing is wired yet: every event is dispatched as a DOM
  * CustomEvent ("cme:analytics") that a future Plausible or other script can
- * listen to. Events: play_start, play_guess, play_finish, play_share, play_open_artist.
+ * listen to. Events: play_start, play_guess, play_artist_finish, play_finish,
+ * play_share, play_open_artist. Start and guess events carry the artist's place
+ * in the round (0 to 9), never a slug, so a log of them is not a spoiler.
  */
 function track(name: string, props: Record<string, string | number | boolean> = {}): void {
   document.dispatchEvent(new CustomEvent('cme:analytics', { detail: { name, props } }));
 }
 
 function q<T extends Element>(root: ParentNode, selector: string): T {
-  const el = root.querySelector<T>(selector);
-  if (!el) throw new Error(`play: missing ${selector}`);
-  return el;
+  const node = root.querySelector<T>(selector);
+  if (!node) throw new Error(`play: missing ${selector}`);
+  return node;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -67,7 +73,7 @@ function writeSave(save: PlaySave): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
   } catch {
-    /* private mode or storage full: the game still works, the streak just will not persist */
+    /* private mode or storage full: the game still works, progress just will not persist */
   }
 }
 
@@ -78,7 +84,8 @@ function start(): void {
 
   const data = JSON.parse(dataNode.textContent) as PageData;
   const board = q<HTMLElement>(root, '[data-board]');
-  const reveal = q<HTMLElement>(root, '[data-reveal]');
+  const confirm = q<HTMLElement>(root, '[data-confirm]');
+  const results = q<HTMLElement>(root, '[data-results]');
   const empty = q<HTMLElement>(root, '[data-empty]');
 
   let pool: PlayArtist[] = [];
@@ -88,41 +95,63 @@ function start(): void {
     pool = [];
   }
   const date = todayInHelsinki();
-  const artist = pickDaily(pool, date);
-  if (!artist) {
+  const round = pickDailyRound(pool, date);
+  if (!round.length) {
     empty.hidden = false;
     return;
   }
-  // The pool and every other artist are dropped from memory-visible scope here.
+  // The pool and every artist outside today's ten are dropped from scope here.
   pool = [];
 
-  const answers = artist.countries.map((c) => c.code);
-  const primary = artist.countries.find((c) => c.primary)?.code ?? artist.countries[0]!.code;
+  const total = round.length;
+  const answers = round.map((a) => a.countries.map((c) => c.code));
+  const primaries = round.map((a) => a.countries.find((c) => c.primary)?.code ?? a.countries[0]!.code);
   const countryNames = new Map(data.countries.map((c) => [c.code, c.name]));
+  const known = new Set(countryNames.keys());
+  const roster = rosterKey(round.map((a) => a.slug));
 
   let save = readSave();
-  let guesses: string[] =
-    save.day?.date === date
-      ? [...new Set(save.day.guesses)].filter((g) => countryNames.has(g)).slice(0, MAX_TRIES)
-      : [];
-  // A win ends the game: ignore any guesses saved after it.
-  const winAt = guesses.findIndex((g) => answers.includes(g));
-  if (winAt >= 0) guesses = guesses.slice(0, winAt + 1);
+  const resumed = save.day?.date === date && save.day.roster === roster ? save.day : null;
+  let guesses = sanitizeRound(resumed?.guesses ?? [], answers, known);
+  let seen = Math.min(resumed?.seen ?? 0, summarizeRound(guesses, answers).finished);
+  let started = guesses.some((g) => g.length > 0);
 
   const map = q<SVGSVGElement>(board, '[data-map]');
   const select = q<HTMLSelectElement>(board, '[data-select]');
   const pick = q<HTMLFormElement>(board, '[data-pick]');
-  let started = guesses.length > 0;
 
   function persist(): void {
-    save = { ...save, day: { date, guesses } };
+    save = { ...save, day: { date, roster, guesses, seen } };
     writeSave(save);
   }
 
-  function renderBoard(): void {
-    const misses = guesses.length;
+  const dateLabel = formatPlayDate(date).replace(/ \d{4}$/, '');
+
+  function fraction(target: HTMLElement, n: number): void {
+    target.replaceChildren(document.createTextNode(`${n} `), el('span', undefined, '/'), document.createTextNode(` ${total}`));
+    target.setAttribute('aria-label', `Artist ${n} of ${total}`);
+  }
+
+  function renderTrack(target: HTMLElement, current: number | null): void {
+    const { statuses } = summarizeRound(guesses, answers);
+    target.replaceChildren(
+      ...statuses.map((status, i) => {
+        const cls = status === 'won' ? 'is-ok' : status === 'lost' ? 'is-miss' : i === current ? 'is-cur' : '';
+        return el('i', cls);
+      }),
+    );
+  }
+
+  function renderBoard(index: number): void {
+    const artist = round[index]!;
+    const mine = guesses[index]!;
+    const misses = mine.length;
     const left = MAX_TRIES - misses;
-    q<HTMLElement>(board, '[data-date]').textContent = formatPlayDate(date).replace(/ \d{4}$/, '');
+    const primary = primaries[index]!;
+
+    q<HTMLElement>(board, '[data-date]').textContent = dateLabel;
+    fraction(q<HTMLElement>(board, '[data-frac]'), index + 1);
+    renderTrack(q<HTMLElement>(board, '[data-track]'), index);
     q<HTMLElement>(board, '[data-tries]').textContent = `${left} ${left === 1 ? 'try' : 'tries'} left`;
 
     const pips = q<HTMLElement>(board, '[data-pips]');
@@ -131,7 +160,7 @@ function start(): void {
     );
 
     const chips = q<HTMLElement>(board, '[data-chips]');
-    const groups = clueGroups(artist!);
+    const groups = clueGroups(artist);
     chips.setAttribute('aria-label', clueLabel(groups));
     chips.replaceChildren(
       ...groups.map((group) => {
@@ -147,7 +176,7 @@ function start(): void {
     );
 
     const tilesBox = q<HTMLElement>(board, '[data-tiles]');
-    const words = nameTiles(artist!.name, `${date}|${artist!.slug}|name`, misses);
+    const words = nameTiles(artist.name, `${date}|${artist.slug}|name`, misses);
     tilesBox.setAttribute('aria-label', `Name with hidden letters: ${puzzleLabel(words)}`);
     tilesBox.replaceChildren(
       ...words.map((word) => {
@@ -164,7 +193,7 @@ function start(): void {
 
     const hints = q<HTMLElement>(board, '[data-hints]');
     hints.replaceChildren(
-      ...guesses.map((code) => {
+      ...mine.map((code) => {
         const hint = hintFor(code, primary);
         const li = el('li', 'play-hint');
         li.append(el('b', undefined, countryNames.get(code) ?? code));
@@ -190,13 +219,13 @@ function start(): void {
 
     for (const group of map.querySelectorAll<SVGGElement>('[data-cc]')) {
       const code = group.dataset.cc ?? '';
-      const missed = guesses.includes(code);
+      const missed = mine.includes(code);
       group.classList.toggle('is-miss', missed);
       if (group.getAttribute('role') === 'button') group.setAttribute('aria-disabled', missed ? 'true' : 'false');
     }
 
     const options = data.countries
-      .filter((c) => !guesses.includes(c.code))
+      .filter((c) => !mine.includes(c.code))
       .map((c) => {
         const o = el('option', undefined, c.name);
         o.value = c.code;
@@ -207,22 +236,106 @@ function start(): void {
     select.replaceChildren(placeholder, ...options);
   }
 
-  /** The main result badge: fixed by the date and the result, so it never changes on refresh. */
-  function resultBadge(): Badge {
-    return pickBadge(date, statusOf(guesses, answers) === 'won', guesses.length);
+  /** The short stop between artists: name and country sentence only. No photo, no player. */
+  function renderConfirm(index: number): void {
+    const artist = round[index]!;
+    const status = statusOf(guesses[index]!, answers[index]!);
+    const tries = guesses[index]!.length;
+    q<HTMLElement>(confirm, '[data-date]').textContent = dateLabel;
+    fraction(q<HTMLElement>(confirm, '[data-frac]'), index + 1);
+    renderTrack(q<HTMLElement>(confirm, '[data-track]'), null);
+    q<HTMLElement>(confirm, '[data-found]').textContent =
+      status === 'won' ? `Found in ${tries} ${tries === 1 ? 'try' : 'tries'}` : 'Not this time';
+    q<HTMLElement>(confirm, '[data-name]').textContent = artist.name;
+    q<HTMLElement>(confirm, '[data-countries]').textContent = countriesSentence(artist);
+    q<HTMLAnchorElement>(confirm, '[data-open]').href = `/artists/${encodeURIComponent(artist.slug)}`;
+    q<HTMLButtonElement>(confirm, '[data-next]').textContent = index + 1 === total ? 'See my results' : 'Next artist';
   }
 
-  function renderBadges(status: 'won' | 'lost'): void {
-    const badge = resultBadge();
-    const you = q<HTMLElement>(reveal, '[data-you]');
-    you.textContent = badge.line;
-    const img = q<HTMLImageElement>(reveal, '[data-badge-img]');
+  function spotifySlot(artist: PlayArtist): HTMLElement | null {
+    if (!artist.spotify) return null;
+    const box = el('div', 'embed listen-slot');
+    box.dataset.embed = '';
+    box.dataset.kind = 'spotify';
+    box.dataset.src = `https://open.spotify.com/embed/artist/${artist.spotify}`;
+    box.dataset.title = `Spotify player for ${artist.name}`;
+    box.dataset.placeholder = 'false';
+    const inner = el('div');
+    const meta = el('div', 'meta', 'Listen');
+    meta.style.color = '#fff';
+    inner.append(meta, el('b', undefined, artist.name), el('p', 'muted', 'Nothing loads from Spotify until you press play.'));
+    const button = el('button', 'btn pur');
+    button.type = 'button';
+    button.dataset.embedLoad = '';
+    button.textContent = '\u25B6\u00A0 Load player';
+    box.append(inner, button);
+    return box;
+  }
+
+  /** One row per artist. Photo and player are built only when the row is opened. */
+  function reviewRow(index: number): HTMLElement {
+    const artist = round[index]!;
+    const status = statusOf(guesses[index]!, answers[index]!);
+    const tries = guesses[index]!.length;
+    const row = el('details', 'play-row');
+    const summary = el('summary');
+    summary.append(
+      el('i', status === 'won' ? 'play-mark is-ok' : 'play-mark is-miss'),
+      el('b', undefined, artist.name),
+      el('span', undefined, status === 'won' ? `Found in ${tries} ${tries === 1 ? 'try' : 'tries'}` : 'Not this time'),
+    );
+    row.append(summary);
+    row.addEventListener('toggle', () => {
+      if (!row.open || row.querySelector('.play-row-body')) return;
+      const body = el('div', 'play-row-body');
+      body.append(el('p', 'play-countries', countriesSentence(artist)));
+      if (artist.photo) {
+        const fig = el('figure', 'play-photo');
+        const img = el('img');
+        img.src = artist.photo.url;
+        img.alt = `Press photo of ${artist.name}`;
+        img.width = 1200;
+        img.height = 800;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        fig.append(img, el('figcaption', undefined, `Photo: ${artist.photo.credit}`));
+        body.append(fig);
+      }
+      const link = el('a', 'btn pur', 'Open artist page');
+      link.href = `/artists/${encodeURIComponent(artist.slug)}`;
+      link.addEventListener('click', () => track('play_open_artist', { artist: artist.slug, from: 'results' }));
+      const actions = el('div', 'play-actions');
+      actions.append(link);
+      const spotify = spotifySlot(artist);
+      if (spotify) actions.append(spotify);
+      body.append(actions);
+      row.append(body);
+    });
+    return row;
+  }
+
+  function currentBadge() {
+    const { score } = summarizeRound(guesses, answers);
+    return pickBadge(date, score, total);
+  }
+
+  function renderResults(): void {
+    const summary = summarizeRound(guesses, answers);
+    const badge = currentBadge();
+    q<HTMLElement>(results, '[data-date]').textContent = dateLabel;
+    q<HTMLElement>(results, '[data-you]').textContent = badge.line;
+    const img = q<HTMLImageElement>(results, '[data-badge-img]');
     img.src = badgeUrl(badge);
     img.alt = badge.title;
 
-    // A streak badge shows only after a win, for the highest milestone reached (3, 7 or 30 days).
-    const extra = status === 'won' ? streakBadge(save.streak.count) : undefined;
-    const box = q<HTMLElement>(reveal, '[data-streak-badge]');
+    const score = q<HTMLElement>(results, '[data-score]');
+    score.replaceChildren(document.createTextNode(`${summary.score} `), el('span', undefined, '/'), document.createTextNode(` ${total}`));
+    score.setAttribute('aria-label', `${summary.score} of ${total} artists found`);
+    const grid = q<HTMLElement>(results, '[data-grid]');
+    grid.replaceChildren(...summary.statuses.map((s) => el('i', s === 'won' ? 'play-sq is-ok' : 'play-sq is-miss')));
+
+    const extra = streakBadge(save.streak.count);
+    const box = q<HTMLElement>(results, '[data-streak-badge]');
     if (extra) {
       const small = q<HTMLImageElement>(box, '[data-streak-badge-img]');
       small.src = badgeUrl(extra);
@@ -231,85 +344,63 @@ function start(): void {
     } else {
       box.hidden = true;
     }
-  }
-
-  function renderReveal(status: 'won' | 'lost'): void {
-    const tries = guesses.length;
-    renderBadges(status);
-    q<HTMLElement>(reveal, '[data-found]').textContent =
-      status === 'won' ? `Found in ${tries} ${tries === 1 ? 'try' : 'tries'}` : 'Not this time';
-    q<HTMLElement>(reveal, '[data-name]').textContent = artist!.name;
-    q<HTMLElement>(reveal, '[data-countries]').textContent = countriesSentence(artist!);
-
-    const photo = q<HTMLElement>(reveal, '[data-photo]');
-    if (artist!.photo) {
-      q<HTMLImageElement>(photo, '[data-photo-img]').src = artist!.photo.url;
-      q<HTMLElement>(photo, '[data-credit]').textContent = `Photo: ${artist!.photo.credit}`;
-      photo.hidden = false;
-    } else {
-      photo.hidden = true;
-    }
-
-    const open = q<HTMLAnchorElement>(reveal, '[data-open]');
-    open.href = `/artists/${encodeURIComponent(artist!.slug)}`;
-
-    const spotify = q<HTMLElement>(reveal, '[data-spotify]');
-    spotify.replaceChildren();
-    if (artist!.spotify) {
-      const box = el('div', 'embed listen-slot');
-      box.dataset.embed = '';
-      box.dataset.kind = 'spotify';
-      box.dataset.src = `https://open.spotify.com/embed/artist/${artist!.spotify}`;
-      box.dataset.title = `Spotify player for ${artist!.name}`;
-      box.dataset.placeholder = 'false';
-      const inner = el('div');
-      const meta = el('div', 'meta', 'Listen');
-      meta.style.color = '#fff';
-      inner.append(meta, el('b', undefined, artist!.name), el('p', 'muted', 'Nothing loads from Spotify until you press play.'));
-      const button = el('button', 'btn pur');
-      button.type = 'button';
-      button.dataset.embedLoad = '';
-      button.textContent = '\u25B6\u00A0 Load player';
-      box.append(inner, button);
-      spotify.append(box);
-    }
 
     const n = save.streak.count;
     const best = save.streak.best;
-    q<HTMLElement>(reveal, '[data-streak]').textContent =
+    q<HTMLElement>(results, '[data-streak]').textContent =
       `${n} ${n === 1 ? 'day' : 'days'}` + (best > n ? `  \u00B7  Best ${best}` : '');
+
+    q<HTMLElement>(results, '[data-review]').replaceChildren(...round.map((_, i) => reviewRow(i)));
   }
 
-  function render(focusReveal = false): void {
-    const status = statusOf(guesses, answers);
-    if (status === 'playing') {
-      board.hidden = false;
-      reveal.hidden = true;
-      renderBoard();
+  function render(focusTop = false): void {
+    const { finished } = summarizeRound(guesses, answers);
+    board.hidden = confirm.hidden = results.hidden = true;
+    let shown: HTMLElement;
+    if (seen >= total) {
+      renderResults();
+      shown = results;
+    } else if (finished > seen) {
+      renderConfirm(seen);
+      shown = confirm;
     } else {
-      board.hidden = true;
-      reveal.hidden = false;
-      renderReveal(status);
-      if (focusReveal) {
-        reveal.focus({ preventScroll: true });
-        window.scrollTo({ top: 0 });
-      }
+      renderBoard(finished);
+      shown = board;
+    }
+    shown.hidden = false;
+    if (focusTop) {
+      if (shown !== board) shown.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
     }
   }
 
   function guess(code: string): void {
-    if (statusOf(guesses, answers) !== 'playing') return;
-    if (!countryNames.has(code) || guesses.includes(code)) return;
+    const { finished } = summarizeRound(guesses, answers);
+    if (seen >= total || finished > seen) return;
+    const index = finished;
+    const mine = guesses[index]!;
+    if (!countryNames.has(code) || mine.includes(code)) return;
     if (!started) {
       started = true;
-      track('play_start');
+      track('play_start', { total });
     }
-    guesses.push(code);
-    const status = statusOf(guesses, answers);
-    track('play_guess', { n: guesses.length, correct: status === 'won' });
+    mine.push(code);
+    const status = statusOf(mine, answers[index]!);
+    track('play_guess', { artist: index, n: mine.length, correct: status === 'won' });
     if (status !== 'playing') {
-      save = { ...save, streak: applyResult(save.streak, date, status === 'won') };
-      track('play_finish', { won: status === 'won', tries: guesses.length, artist: artist!.slug });
+      track('play_artist_finish', { artist: index, found: status === 'won', tries: mine.length });
+      const now = summarizeRound(guesses, answers);
+      if (now.done) {
+        const before = save.streak.count;
+        save = { ...save, streak: applyFinish(save.streak, date) };
+        track('play_finish', {
+          score: now.score,
+          total,
+          tier: resultTier(now.score, total),
+          streak: save.streak.count,
+          streak_up: save.streak.count > before,
+        });
+      }
     }
     persist();
     render(status !== 'playing');
@@ -336,15 +427,26 @@ function start(): void {
     if (select.value) guess(select.value);
   });
 
-  const shareButton = q<HTMLButtonElement>(reveal, '[data-share]');
-  const shareNote = q<HTMLElement>(reveal, '[data-share-note]');
+  q<HTMLButtonElement>(confirm, '[data-next]').addEventListener('click', () => {
+    if (seen < summarizeRound(guesses, answers).finished) seen += 1;
+    persist();
+    render(true);
+  });
+
+  q<HTMLAnchorElement>(confirm, '[data-open]').addEventListener('click', () => {
+    track('play_open_artist', { artist: round[seen]!.slug, from: 'confirm' });
+  });
+
+  const shareButton = q<HTMLButtonElement>(results, '[data-share]');
+  const shareNote = q<HTMLElement>(results, '[data-share-note]');
   shareButton.addEventListener('click', async () => {
-    const text = shareText(date, guesses, answers, primary, resultBadge().title);
+    const summary = summarizeRound(guesses, answers);
+    const text = shareText(date, summary.statuses, currentBadge().title);
     const url = new URL('/play', window.location.origin).toString();
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ text, url });
-        track('play_share', { method: 'native' });
+        track('play_share', { method: 'native', score: summary.score });
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -370,13 +472,11 @@ function start(): void {
       area.remove();
     }
     shareNote.textContent = copied ? 'Result copied. Paste it anywhere.' : 'Could not copy. Select and copy the result from the page.';
-    track('play_share', { method: copied ? 'copy' : 'failed' });
+    track('play_share', { method: copied ? 'copy' : 'failed', score: summary.score });
   });
 
-  q<HTMLAnchorElement>(reveal, '[data-open]').addEventListener('click', () => {
-    track('play_open_artist', { artist: artist!.slug });
-  });
-
+  // Keep the saved state in step with what is on screen (drops a stale or mismatched save).
+  persist();
   render();
 }
 

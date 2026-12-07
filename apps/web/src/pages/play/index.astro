@@ -1,9 +1,9 @@
 ---
 /**
- * /play: "Where in Europe?" daily game.
- * Static page. The artist pool ships obfuscated (see lib/play.ts) and the daily
- * artist is picked in the browser from the Europe/Helsinki date, so the HTML
- * never contains an artist name, photo or answer.
+ * /play: "Where in Europe?" daily game, ten artists a round.
+ * Static page. The artist pool ships obfuscated (see lib/play.ts) and the day's
+ * ten artists are picked in the browser from the Europe/Helsinki date, so the
+ * HTML never contains an artist name, photo or answer.
  */
 import Layout from '../../layouts/Layout.astro';
 import grid from '../../data/europe-dots.json';
@@ -30,7 +30,7 @@ const dataJson = JSON.stringify({ blob: play.blob, countries: play.countries, ge
 
 <Layout
   title="Play: Where in Europe? | Christian Music Europe"
-  description="A daily game from Christian Music Europe. Use the clues to find which European country today's artist is from."
+  description="A daily game from Christian Music Europe. Use the clues to find which European country each of today's ten artists is from."
   header="compact"
   current="countries"
   tab="discover"
@@ -51,11 +51,14 @@ const dataJson = JSON.stringify({ blob: play.blob, countries: play.countries, ge
         <span class="play-kicker">Daily</span>
         <span class="play-date" data-date></span>
       </div>
-      <p class="play-title" aria-hidden="true">Where in Europe?</p>
-      <div class="play-tries">
-        <span data-tries></span>
-        <span class="play-pips" data-pips aria-hidden="true"></span>
+      <div class="play-progress">
+        <p class="play-frac" data-frac></p>
+        <div class="play-tries">
+          <span data-tries></span>
+          <span class="play-pips" data-pips aria-hidden="true"></span>
+        </div>
       </div>
+      <div class="play-track" data-track aria-hidden="true"></div>
 
       <p class="play-label">Clues</p>
       <div class="play-puzzle">
@@ -100,25 +103,41 @@ const dataJson = JSON.stringify({ blob: play.blob, countries: play.countries, ge
       </form>
     </section>
 
-    <section class="play-reveal" data-reveal hidden tabindex="-1">
-      <div class="play-badge" data-badge>
-        <p class="play-you" data-you></p>
-        <img class="play-badge-img" data-badge-img width="200" height="240" alt="" decoding="async" />
-        <figure class="play-streak-badge" data-streak-badge hidden>
-          <figcaption>Streak badge</figcaption>
-          <img data-streak-badge-img width="200" height="240" alt="" decoding="async" loading="lazy" />
-        </figure>
+    <section class="play-confirm" data-confirm hidden tabindex="-1">
+      <div class="play-top">
+        <span class="play-kicker">Daily</span>
+        <span class="play-date" data-date></span>
       </div>
+      <div class="play-progress">
+        <p class="play-frac" data-frac></p>
+      </div>
+      <div class="play-track" data-track aria-hidden="true"></div>
       <p class="play-found" data-found></p>
       <h2 class="play-artist" data-name></h2>
       <p class="play-countries" data-countries></p>
-      <figure class="play-photo" data-photo hidden>
-        <img data-photo-img alt="Press photo of the artist" width="1200" height="800" decoding="async" />
-        <figcaption data-credit></figcaption>
+      <div class="play-actions">
+        <button class="btn pur" type="button" data-next>Next artist</button>
+        <a class="play-link" data-open href="/artists/">Open artist page</a>
+      </div>
+    </section>
+
+    <section class="play-results" data-results hidden tabindex="-1">
+      <div class="play-top">
+        <span class="play-kicker">Daily</span>
+        <span class="play-date" data-date></span>
+      </div>
+      <div class="play-badge">
+        <p class="play-you" data-you></p>
+        <img class="play-badge-img" data-badge-img width="200" height="240" alt="" decoding="async" />
+      </div>
+      <p class="play-score" data-score></p>
+      <p class="play-score-label">Artists found today</p>
+      <div class="play-grid" data-grid aria-hidden="true"></div>
+      <figure class="play-streak-badge" data-streak-badge hidden>
+        <figcaption>Streak badge</figcaption>
+        <img data-streak-badge-img width="200" height="240" alt="" decoding="async" loading="lazy" />
       </figure>
       <div class="play-actions">
-        <a class="btn pur" data-open href="/artists/">Open artist page</a>
-        <div data-spotify></div>
         <button class="btn ghost" type="button" data-share>Share result</button>
         <p class="play-share-note" data-share-note role="status" aria-live="polite"></p>
       </div>
@@ -126,7 +145,11 @@ const dataJson = JSON.stringify({ blob: play.blob, countries: play.countries, ge
         <span>Streak</span>
         <b data-streak></b>
       </div>
-      <p class="play-next">A new artist arrives every day at midnight, Helsinki time.</p>
+      <div class="play-review">
+        <h2 class="play-label">Today's artists</h2>
+        <div data-review></div>
+      </div>
+      <p class="play-next">A new round of ten arrives every day at midnight, Helsinki time. An unfinished round does not carry over.</p>
     </section>
 
     <script type="application/json" id="play-data" set:html={dataJson} />
@@ -159,10 +182,17 @@ const dataJson = JSON.stringify({ blob: play.blob, countries: play.countries, ge
   }
   .play [hidden] { display: none !important; }
 
-  .play-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .play-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
   .play-kicker { font: 700 12px/1 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: #85CED1; }
   .play-date { font: 600 13px/1 var(--body); color: var(--muted); }
-  .play-title { font: 700 28px/1.05 var(--head); letter-spacing: -0.03em; margin: 0 0 12px; }
+  .play-progress { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .play-frac { font: 700 28px/1 var(--head); letter-spacing: -0.03em; }
+  .play-frac span { color: #85CED1; }
+  .play-track { display: flex; gap: 4px; margin: 0 0 14px; }
+  .play-track i { flex: 1; height: 4px; background: #3a3a3a; border-radius: 1px; }
+  .play-track i.is-ok { background: var(--purple); }
+  .play-track i.is-miss { background: #FF6A00; }
+  .play-track i.is-cur { background: #85CED1; }
   .play-tries { display: flex; align-items: center; gap: 8px; font: 600 13px/1 var(--body); color: var(--muted); }
   .play-pips { display: flex; gap: 6px; }
   .play-pip { width: 10px; height: 10px; border-radius: 2px; background: #85CED1; }
@@ -259,12 +289,31 @@ const dataJson = JSON.stringify({ blob: play.blob, countries: play.countries, ge
   }
   .play-pick .btn { cursor: pointer; background: transparent; color: #fff; }
 
-  .play-badge { display: flex; flex-direction: column; align-items: center; text-align: center; margin: 4px 0 20px; }
+  .play-badge { display: flex; flex-direction: column; align-items: center; text-align: center; margin: 4px 0 4px; }
   .play-you { font: 700 20px/1.25 var(--body); letter-spacing: 0.01em; margin: 0 0 8px; overflow-wrap: anywhere; }
   .play-badge-img { display: block; width: 176px; height: auto; aspect-ratio: 200 / 240; }
-  .play-streak-badge { margin: 14px 0 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .play-score { font: 700 44px/1 var(--head); letter-spacing: -0.03em; text-align: center; margin-top: 4px; }
+  .play-score span { color: #85CED1; }
+  .play-score-label { font: 600 13px/1 var(--body); color: var(--muted); text-align: center; margin: 6px 0 16px; }
+  .play-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-width: 220px; margin: 0 auto 18px; }
+  .play-sq { display: block; aspect-ratio: 1; border-radius: 3px; background: #FF6A00; }
+  .play-sq.is-ok { background: var(--purple); }
+  .play-streak-badge { margin: 0 0 18px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .play-streak-badge figcaption { font: 700 11px/1 var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: #85CED1; }
   .play-streak-badge img { display: block; width: 120px; height: auto; aspect-ratio: 200 / 240; }
+  .play-link { text-align: center; font: 600 14px/1 var(--body); color: #85CED1; padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; }
+  .play-review { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--rule); }
+  .play-row { border-bottom: 1px solid var(--rule); }
+  .play-row summary { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: center; padding: 12px 0; cursor: pointer; list-style: none; }
+  .play-row summary::-webkit-details-marker { display: none; }
+  .play-row summary b { font: 700 15px/1.2 var(--body); overflow-wrap: anywhere; }
+  .play-row summary span { font: 500 12px/1.2 var(--body); color: var(--muted); white-space: nowrap; }
+  .play-mark { display: block; width: 10px; height: 10px; border-radius: 2px; background: #FF6A00; }
+  .play-mark.is-ok { background: var(--purple); }
+  .play-row-body { padding: 0 0 16px 28px; }
+  .play-row-body .play-countries { font-size: 14px; margin-bottom: 12px; }
+  .play-row-body .play-photo { margin: 0 0 12px -28px; }
+  .play-row-body .play-photo figcaption { padding-left: 28px; }
   .play-found { font: 700 12px/1 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: #FF6A00; margin-bottom: 8px; }
   .play-artist { font: 700 36px/1.05 var(--head); letter-spacing: -0.03em; margin: 0 0 8px; overflow-wrap: anywhere; }
   .play-countries { font: 600 16px/1.4 var(--body); color: #fff; margin-bottom: 16px; }
@@ -284,10 +333,11 @@ const dataJson = JSON.stringify({ blob: play.blob, countries: play.countries, ge
 
   @media (min-width: 601px) {
     .play { padding-top: 40px; }
-    .play-title { font-size: 40px; }
     .play-mapbox { aspect-ratio: 73 / 74; }
     .play-photo { margin: 0; }
     .play-photo figcaption { padding-left: 0; }
+    .play-row-body .play-photo figcaption { padding-left: 0; }
+    .play-row-body .play-photo { margin-left: 0; }
     .play-artist { font-size: 48px; }
   }
 </style>

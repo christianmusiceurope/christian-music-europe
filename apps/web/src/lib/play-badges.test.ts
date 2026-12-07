@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BADGES, pickBadge, resultTier, streakBadge } from './play-badges';
-import { shareText } from './play';
 import { existsSync, readFileSync } from 'node:fs';
 
 test('there are 16 badges, with unique ids and the exact titles', () => {
@@ -10,7 +9,7 @@ test('there are 16 badges, with unique ids and the exact titles', () => {
   assert.deepEqual(
     BADGES.map((b) => b.title),
     [
-      'Headliner', 'Encore!', 'Perfect Pitch', 'Front Row Believer',
+      'Perfect Pitch', 'Headliner', 'Encore!', 'Front Row Believer',
       'Worship Leader', 'Tour Manager', 'Backstage Pass',
       'Saved by the Bridge', 'Last Call Hallelujah', 'Just in Time for the Chorus',
       'Still on the Road', 'Lost in Transit', 'Rehearsal Day',
@@ -51,25 +50,41 @@ test('wording follows the approved articles', () => {
   assert.equal(line('rehearsal-day'), 'You got a Rehearsal Day');
 });
 
-test('result tier follows tries and loss', () => {
-  assert.equal(resultTier(true, 1), 'first');
-  assert.equal(resultTier(true, 2), 'second');
-  assert.equal(resultTier(true, 3), 'third');
-  assert.equal(resultTier(false, 3), 'miss');
+test('result tier follows the score out of ten', () => {
+  assert.equal(resultTier(10, 10), 'perfect');
+  assert.equal(resultTier(9, 10), 'top');
+  assert.equal(resultTier(8, 10), 'top');
+  assert.equal(resultTier(7, 10), 'mid');
+  assert.equal(resultTier(5, 10), 'mid');
+  assert.equal(resultTier(4, 10), 'low');
+  assert.equal(resultTier(0, 10), 'low');
+  assert.equal(resultTier(3, 3), 'perfect');
 });
 
-test('badge pick is deterministic per day, stays in tier, and varies across days', () => {
-  for (const [won, tries, tier] of [[true, 1, 'first'], [true, 2, 'second'], [true, 3, 'third'], [false, 3, 'miss']] as const) {
+test('badge pick: Perfect Pitch only at 10/10, each tier stays in its set, same title all day, every title comes up', () => {
+  const allowed: Record<number, string[]> = {
+    10: ['perfect-pitch'],
+    9: ['headliner', 'encore', 'front-row-believer'],
+    8: ['headliner', 'encore', 'front-row-believer'],
+    7: ['worship-leader', 'tour-manager', 'backstage-pass', 'saved-by-the-bridge', 'last-call-hallelujah', 'just-in-time-for-the-chorus'],
+    5: ['worship-leader', 'tour-manager', 'backstage-pass', 'saved-by-the-bridge', 'last-call-hallelujah', 'just-in-time-for-the-chorus'],
+    4: ['still-on-the-road', 'lost-in-transit', 'rehearsal-day'],
+    0: ['still-on-the-road', 'lost-in-transit', 'rehearsal-day'],
+  };
+  for (const [score, ids] of Object.entries(allowed)) {
     const seen = new Set<string>();
-    for (let d = 1; d <= 28; d += 1) {
-      const date = `2026-12-${String(d).padStart(2, '0')}`;
-      const a = pickBadge(date, won, tries);
-      assert.equal(a.id, pickBadge(date, won, tries).id);
-      assert.equal(a.tier, tier);
-      seen.add(a.id);
+    for (let d = 1; d <= 366; d += 1) {
+      const date = new Date(Date.UTC(2026, 11, d)).toISOString().slice(0, 10);
+      const badge = pickBadge(date, Number(score), 10);
+      assert.equal(badge.id, pickBadge(date, Number(score), 10).id);
+      assert.ok(ids.includes(badge.id), `${score}: ${badge.id}`);
+      seen.add(badge.id);
     }
-    const size = BADGES.filter((b) => b.tier === tier).length;
-    assert.equal(seen.size, size, `${tier}: every title comes up over four weeks`);
+    assert.equal(seen.size, ids.length, `${score}: every title comes up over a year`);
+  }
+  for (const b of BADGES.filter((x) => x.id !== 'perfect-pitch' && x.tier !== 'streak')) {
+    for (let score = 0; score < 10; score += 1) assert.notEqual(pickBadge('2026-12-07', score, 10).id, 'perfect-pitch');
+    assert.ok(b.line);
   }
 });
 
@@ -82,13 +97,4 @@ test('streak badge is the highest milestone reached', () => {
   assert.equal(streakBadge(29)?.id, 'roadie-of-the-week');
   assert.equal(streakBadge(30)?.id, 'euro-tour-legend');
   assert.equal(streakBadge(120)?.id, 'euro-tour-legend');
-});
-
-test('share text carries the title and stays spoiler-free', () => {
-  const win = shareText('2026-12-07', ['FI'], ['FI'], 'FI', 'Headliner');
-  assert.match(win, /Found in 1 try\. Headliner$/);
-  const lost = shareText('2026-12-07', ['SE', 'DK', 'NO'], ['FI'], 'FI', 'Lost in Transit');
-  assert.match(lost, /Not this time\. Lost in Transit$/);
-  assert.ok(!/\u2014/.test(win + lost));
-  assert.match(shareText('2026-12-07', ['FI'], ['FI'], 'FI'), /Found in 1 try$/);
 });

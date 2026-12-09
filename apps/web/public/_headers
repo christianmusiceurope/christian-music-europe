@@ -1,0 +1,14 @@
+# Cloudflare Workers static assets: response headers.
+# Astro builds directory-style pages (/, /countries/, /artists/<slug>/), so every
+# HTML page is served at a path that is "/" or ends in "/". These rules make sure
+# those pages are sent as text/html even if the stored asset metadata says
+# text/plain (seen on the preview Worker on 9 Dec 2026 after an API upload).
+# Files with an extension (CSS, JS, images, fonts, robots.txt) are not matched.
+
+/
+  ! Content-Type
+  Content-Type: text/html; charset=utf-8
+
+/*/
+  ! Content-Type
+  Content-Type: text/html; charset=utf-8

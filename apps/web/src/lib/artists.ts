@@ -33,7 +33,7 @@ type SanityArtist = {
     _key?: string;
     relationshipType?: string;
     primary?: boolean;
-    country?: { _id?: string; name?: string; slug?: string; isoCode?: string } | null;
+    country?: { _id?: string; name?: string; slug?: string; isoCode?: string; europeanEditorialScope?: boolean } | null;
   }>;
   genres?: Array<{ _id?: string; name?: string; slug?: string } | null>;
   sources?: Array<{ _key?: string; label?: string; url?: string; accessedAt?: string } | null>;
@@ -126,6 +126,7 @@ async function fromSanity(doc: SanityArtist): Promise<ArtistPageData | null> {
           name,
           slug: association.country?.slug,
           isoCode: association.country?.isoCode,
+          europeanEditorialScope: Boolean(association.country?.europeanEditorialScope),
           relationshipType,
           relationshipLabel: relationshipLabel(relationshipType),
           primary: Boolean(association.primary),

@@ -1,0 +1,81 @@
+---
+import NewsletterBand from './NewsletterBand.astro';
+import PortableText from './PortableText.astro';
+import SectionHead from './SectionHead.astro';
+import SocialChannels from './SocialChannels.astro';
+import { countryMapSvg } from '../lib/country-map';
+import { COUNTRY_POST_LIMIT, type CountryPageData } from '../lib/countries';
+
+interface Props {
+  country: CountryPageData;
+}
+
+const { country } = Astro.props;
+const mapSvg = countryMapSvg(country.isoCode, `Map of Europe drawn in dots, with ${country.name} marked in orange.`);
+const showArtists = country.artists.length > 0;
+const showPosts = country.socialPosts.length > 0;
+---
+
+<article class="artist-page country-page">
+  <header class="wrap">
+    <p class="crumb meta">
+      <a href="/">Home</a>
+      <span>/</span>
+      <a href="/countries/">Countries</a>
+      <span>/</span>
+      {country.name}
+    </p>
+    <div class="grid artist-hero-grid">
+      <figure class="artist-hero-media country-hero-media">
+        <div class="country-hero-map" set:html={mapSvg} />
+        {
+          country.flag && (
+            <div class="artist-hero-mark country-hero-flag">
+              <img src={country.flag.url} alt={country.flag.alt} width="96" height="96" />
+            </div>
+          )
+        }
+      </figure>
+      <div class="artist-hero-copy">
+        <p class="kicker">Country</p>
+        <h1>{country.name}</h1>
+        {
+          country.description.length > 0 && (
+            <div class="bio-copy">
+              <PortableText value={country.description} />
+            </div>
+          )
+        }
+      </div>
+    </div>
+  </header>
+
+  {
+    (showArtists || showPosts) && (
+      <div class="wrap artist-blocks">
+        {showArtists && (
+          <section class="block" id="artists">
+            <SectionHead title={`Artists from ${country.name}`} />
+            <div class="related-artist-grid country-artist-grid">
+              {country.artists.map((artist) => (
+                <a class="acard" href={artist.slug ? `/artists/${artist.slug}` : '/countries/'}>
+                  {artist.image?.url ? (
+                    <img class="acard-photo" src={artist.image.url} alt={artist.image.alt ?? ''} width="400" height="400" loading="lazy" decoding="async" />
+                  ) : (
+                    <div class="acard-photo is-empty" aria-hidden="true" />
+                  )}
+                  <h3>{artist.name}</h3>
+                  {artist.genres.length > 0 && <p class="g">{artist.genres.join(' · ')}</p>}
+                  {artist.image?.credit && <p class="photo-credit">Photo: {artist.image.credit}</p>}
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+        {showPosts && <SocialChannels posts={country.socialPosts} postsOnly postsOnlyLimit={COUNTRY_POST_LIMIT} followHref="#follow-cme" />}
+      </div>
+    )
+  }
+
+  <NewsletterBand />
+</article>

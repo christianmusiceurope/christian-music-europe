@@ -209,6 +209,11 @@ const json = JSON.stringify(clientData).replaceAll('<', '\\u003c');
                           </a>
                         </li>
                       ))}
+                      {c.slug && (
+                        <li class="dmap-page">
+                          <a class="link" href={`/countries/${c.slug}/`}>Go to the {c.name} page</a>
+                        </li>
+                      )}
                     </ul>
                   </details>
                 </li>
@@ -412,6 +417,7 @@ const json = JSON.stringify(clientData).replaceAll('<', '\\u003c');
           h += '<p class="dmap-hint">No artists from here on CME yet.</p>';
         }
         if (all.length) h += countryButton(code, name, anchorSlug);
+        if (anchorSlug) h += `<a class="btn ghost dmap-btn" href="/countries/${esc(anchorSlug)}/">${esc(name)} page</a>`;
       } else if (state.mode === 'releases') {
         const rel = releases().filter((r) => r.countries.includes(code));
         h += head(name, `${rel.length} new release${rel.length === 1 ? '' : 's'} in the last ${state.rrange} days`);
@@ -662,6 +668,7 @@ const json = JSON.stringify(clientData).replaceAll('<', '\\u003c');
   .dmap-countries summary b { background: var(--purple); color: #fff; border-radius: 999px; padding: 4px 10px; font: 800 12px/1 var(--body); }
   .dmap-countries details ul { list-style: none; padding: 0 0 12px; }
   .dmap-countries details li { padding: 4px 0; font: 500 15px/1.4 var(--body); }
+  .dmap-countries details li.dmap-page { padding-top: 10px; font-weight: 700; }
   .dmap-none, .dmap-empty { color: var(--muted); font: 500 14px/1.5 var(--body); margin-top: 16px; }
   .dmap-events { list-style: none; }
   .dmap-events > li { margin-bottom: 20px; }

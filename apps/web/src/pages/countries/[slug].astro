@@ -1,0 +1,42 @@
+---
+import CountryProfile from '../../components/CountryProfile.astro';
+import Layout from '../../layouts/Layout.astro';
+import { getCountry, getCountrySlugs } from '../../lib/countries';
+import { firstSentence, portablePlainText } from '../../lib/text';
+
+/** European editorial scope only. Other countries get no route, so they fall through to the 404 page. */
+export async function getStaticPaths() {
+  const slugs = await getCountrySlugs();
+  return slugs.map((slug) => ({ params: { slug } }));
+}
+
+const slug = Astro.params.slug;
+if (!slug) throw new Error('Country slug is missing.');
+
+const country = await getCountry(slug);
+if (!country) throw new Error(`No European country content for slug "${slug}".`);
+
+const bio = portablePlainText(country.description);
+const description =
+  firstSentence(bio) ||
+  `Christian music from ${country.name}: artists and posts on Christian Music Europe.`;
+
+const jsonLd: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: `Christian music from ${country.name}`,
+  description,
+  about: { '@type': 'Country', name: country.name },
+};
+---
+
+<Layout
+  title={`${country.name} | Christian Music Europe`}
+  description={description}
+  header="compact"
+  current="countries"
+  tab="discover"
+  jsonLd={jsonLd}
+>
+  <CountryProfile country={country} />
+</Layout>

@@ -1,7 +1,7 @@
 import { defineQuery } from 'groq';
 import { imageForSite, imageForSquare } from './images';
 import { filterAndSortArtistReleases, releaseWindow } from './releases';
-import { contentSource, LICENSED_IMAGE_FIELDS, sanityClient } from './sanity';
+import { ARTIST_PAGE_SLUG, contentSource, LICENSED_IMAGE_FIELDS, LISTED_ARTIST, sanityClient } from './sanity';
 import { mapSocialPost, WIDE_POST_LIMIT, type RawSocialPost } from './social';
 import type { ArticleCard, LicensedImage, ReleaseCard, SocialPostCard } from './types';
 
@@ -17,7 +17,8 @@ export const HOME_QUERY = defineQuery(/* groq */ `{
     defined(releaseDate) &&
     releaseDate >= $since &&
     releaseDate <= $until &&
-    defined(primaryArtist->slug.current)
+    defined(primaryArtist->slug.current) &&
+    primaryArtist->${LISTED_ARTIST}
   ] | order(releaseDate desc)[0...40]{
     _id,
     title,
@@ -31,8 +32,8 @@ export const HOME_QUERY = defineQuery(/* groq */ `{
       youtube,
       other[]{ label, url }
     },
-    "primaryArtist": primaryArtist->{ name, "slug": slug.current },
-    "additionalArtists": additionalArtists[]->{ name, "slug": slug.current }
+    "primaryArtist": primaryArtist->{ name, "slug": ${ARTIST_PAGE_SLUG} },
+    "additionalArtists": additionalArtists[]->{ name, "slug": ${ARTIST_PAGE_SLUG} }
   },
   "events": *[
     _type == "event" &&
@@ -50,7 +51,7 @@ export const HOME_QUERY = defineQuery(/* groq */ `{
     ticketStatus,
     ticketUrl,
     officialSourceUrl,
-    "artists": performingArtists[]->{ name, "slug": slug.current },
+    "artists": performingArtists[]->{ name, "slug": ${ARTIST_PAGE_SLUG} },
     venue->{
       name,
       city,

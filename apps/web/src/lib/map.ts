@@ -2,7 +2,7 @@ import { defineQuery } from 'groq';
 import grid from '../data/europe-dots.json';
 import cityLookup from '../data/venue-cities.json';
 import { imageIsUsable } from './images';
-import { contentSource, sanityClient } from './sanity';
+import { ARTIST_PAGE_SLUG, contentSource, LISTED_ARTIST, sanityClient } from './sanity';
 import type { LicensedImage } from './types';
 
 /**
@@ -29,7 +29,7 @@ export const MAP_COUNTRIES_QUERY = defineQuery(/* groq */ `
 `);
 
 export const MAP_ARTISTS_QUERY = defineQuery(/* groq */ `
-  *[_type == "artist" && defined(slug.current)] | order(name asc){
+  *[_type == "artist" && defined(slug.current) && ${LISTED_ARTIST}] | order(name asc){
     name,
     "slug": slug.current,
     "countries": countryAssociations[].country->{ isoCode, europeanEditorialScope },
@@ -54,15 +54,15 @@ export const MAP_EVENTS_QUERY = defineQuery(/* groq */ `
 `);
 
 export const MAP_RELEASES_QUERY = defineQuery(/* groq */ `
-  *[_type == "release" && defined(releaseDate) && releaseDate >= $since && defined(primaryArtist)]
+  *[_type == "release" && defined(releaseDate) && releaseDate >= $since && defined(primaryArtist) && primaryArtist->${LISTED_ARTIST}]
     | order(releaseDate desc, title asc){
     _id,
     title,
     releaseType,
     releaseDate,
     "cover": coverArtwork{ rightsStatus, "url": asset->url },
-    "artists": [primaryArtist->{ name, "slug": slug.current, "countries": countryAssociations[].country->{ isoCode, europeanEditorialScope } }]
-      + coalesce(additionalArtists[]->{ name, "slug": slug.current, "countries": countryAssociations[].country->{ isoCode, europeanEditorialScope } }, [])
+    "artists": [primaryArtist->{ name, "slug": ${ARTIST_PAGE_SLUG}, "countries": countryAssociations[].country->{ isoCode, europeanEditorialScope } }]
+      + coalesce(additionalArtists[]->{ name, "slug": ${ARTIST_PAGE_SLUG}, "countries": countryAssociations[].country->{ isoCode, europeanEditorialScope } }, [])
   }
 `);
 

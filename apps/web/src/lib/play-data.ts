@@ -3,7 +3,7 @@ import grid from '../data/europe-dots.json';
 import { imageIsUsable } from './images';
 import { artistTypeLabel } from './labels';
 import { encodePool, type PlayArtist, type PlayCountry, type PlayGeo } from './play';
-import { contentSource, sanityClient } from './sanity';
+import { contentSource, LISTED_ARTIST, sanityClient } from './sanity';
 import type { LicensedImage } from './types';
 
 /**
@@ -22,7 +22,7 @@ const PLAY_COUNTRIES_QUERY = defineQuery(/* groq */ `
 `);
 
 const PLAY_ARTISTS_QUERY = defineQuery(/* groq */ `
-  *[_type == "artist" && defined(slug.current) && defined(name)] | order(slug.current asc){
+  *[_type == "artist" && defined(slug.current) && defined(name) && ${LISTED_ARTIST}] | order(slug.current asc){
     name,
     "slug": slug.current,
     artistType,

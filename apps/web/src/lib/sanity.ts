@@ -65,7 +65,7 @@ export const ARTIST_SLUGS_QUERY = defineQuery(/* groq */ `
 `);
 
 export const ARTIST_BY_SLUG_QUERY = defineQuery(/* groq */ `
-  *[_type == "artist" && slug.current == $slug][0]{
+  *[_type == "artist" && slug.current == $slug && ${LISTED_ARTIST}][0]{
     _id,
     name,
     "slug": slug.current,

@@ -52,8 +52,16 @@ export const LICENSED_IMAGE_FIELDS = /* groq */ `
   "url": asset->url
 `;
 
+/**
+ * Artists based outside Europe live in Sanity only so their European events can be listed.
+ * Editors mark them inclusionStatus "out_of_scope": no artist page, no listings, events still show.
+ */
+export const LISTED_ARTIST = /* groq */ `inclusionStatus != "out_of_scope"`;
+/** Slug to link to, or null (plain text) when the artist has no page. */
+export const ARTIST_PAGE_SLUG = /* groq */ `select(inclusionStatus == "out_of_scope" => null, slug.current)`;
+
 export const ARTIST_SLUGS_QUERY = defineQuery(/* groq */ `
-  *[_type == "artist" && defined(slug.current)]{ "slug": slug.current }
+  *[_type == "artist" && defined(slug.current) && ${LISTED_ARTIST}]{ "slug": slug.current }
 `);
 
 export const ARTIST_BY_SLUG_QUERY = defineQuery(/* groq */ `
@@ -141,11 +149,12 @@ export const ARTIST_BY_SLUG_QUERY = defineQuery(/* groq */ `
         other[]{ label, url }
       },
       "tracks": trackListing[]->{ title },
-      "additionalArtists": additionalArtists[]->{ name, "slug": slug.current }
+      "additionalArtists": additionalArtists[]->{ name, "slug": ${ARTIST_PAGE_SLUG} }
     },
     "relatedArtists": *[
       _type == "artist" &&
       defined(slug.current) &&
+      ${LISTED_ARTIST} &&
       _id != ^._id &&
       coalesce(
         ^.countryAssociations[primary == true][0].country._ref,
@@ -236,7 +245,7 @@ export const ARTICLE_BY_SLUG_QUERY = defineQuery(/* groq */ `
         ${LICENSED_IMAGE_FIELDS}
       }
     },
-    "artists": relatedArtists[]->{ name, "slug": slug.current },
+    "artists": (relatedArtists[]->)[${LISTED_ARTIST}]{ name, "slug": slug.current },
     "countries": relatedCountries[]->{ name, "slug": slug.current },
     "genres": relatedGenres[]->{ name, "slug": slug.current },
     "releases": relatedReleases[]->{ title, "slug": slug.current, releaseType }
@@ -244,7 +253,7 @@ export const ARTICLE_BY_SLUG_QUERY = defineQuery(/* groq */ `
 `);
 
 export const CURRENT_SPOTLIGHT_QUERY = defineQuery(/* groq */ `
-  *[_type == "artistSpotlight" && defined(artist) && defined(startDate) && startDate <= $today] | order(startDate desc, _updatedAt desc)[0]{
+  *[_type == "artistSpotlight" && defined(artist) && artist->${LISTED_ARTIST} && defined(startDate) && startDate <= $today] | order(startDate desc, _updatedAt desc)[0]{
     _id,
     headline,
     intro,

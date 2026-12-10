@@ -89,7 +89,8 @@ export const ARTIST_BY_SLUG_QUERY = defineQuery(/* groq */ `
         _id,
         name,
         "slug": slug.current,
-        isoCode
+        isoCode,
+        europeanEditorialScope
       }
     },
     genres[]->{

@@ -1,5 +1,7 @@
 """Generate the dot-matrix Europe grid used by /countries.
 
+Ukraine is drawn with its internationally recognised borders, including Crimea
+and Sevastopol (see UA_RECOGNISED below).
 Output: apps/web/src/data/europe-dots.json (committed). The Natural Earth source
 files are NOT committed; download them first:
 
@@ -36,6 +38,7 @@ def proj(lon, lat):
 
 EUROPE = set('IS IE GB PT ES FR BE NL LU DE CH IT MT AT CZ PL DK NO SE FI EE LV LT BY UA MD RO BG GR HU SK SI HR BA RS ME AL MK XK CY AD LI MC SM RU TR FO GI IM JE GG AX'.split())
 TR_EU = {'Edirne', 'Kirklareli', 'Kırklareli', 'Tekirdag', 'Tekirdağ', 'Istanbul', 'İstanbul'}
+UA_RECOGNISED = {'UA.KR', 'UA.SC'}  # Crimea, Sevastopol
 ALIAS = {'AX': 'FI', 'JE': 'GB', 'GG': 'GB', 'IM': 'GB', 'GI': 'GB'}  # crown dependencies etc. drawn with the nearest state
 
 feats = json.load(open(ADM1))['features']
@@ -44,6 +47,12 @@ for f in feats:
     p = f['properties']; cc = p['iso_a2']
     if p['admin'] == 'Northern Cyprus': cc = 'CY'
     if p['admin'] == 'Kosovo': cc = 'XK'
+    # Natural Earth draws Crimea and Sevastopol as Russia. CME follows the
+    # internationally recognised borders, so they are drawn as Ukraine. Their
+    # HASC codes (UA.KR, UA.SC) already record that. The occupied parts of the
+    # Donetsk, Luhansk, Zaporizhzhia and Kherson oblasts are inside those
+    # oblasts, which Natural Earth already draws as Ukraine.
+    if p.get('code_hasc') in UA_RECOGNISED: cc = 'UA'
     if cc not in EUROPE: continue
     if cc == 'TR' and p['name'] not in TR_EU: continue
     if cc == 'FR' and 'Overseas' in (p.get('type_en') or ''): continue

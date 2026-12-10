@@ -59,6 +59,8 @@ export type CountryAssociationView = {
   name: string;
   slug?: string;
   isoCode?: string;
+  /** True when the country has a public country page. */
+  europeanEditorialScope?: boolean;
   relationshipType: string;
   relationshipLabel: string;
   primary: boolean;

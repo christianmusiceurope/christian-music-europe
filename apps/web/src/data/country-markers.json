@@ -1,0 +1,13 @@
+{
+  "_comment": "Countries too small for the 55 km dot grid (no dots, or three dots or fewer). The country map marks them with an orange ring around this point, plus an orange dot when the country has no dot of its own. Coordinates are approximate capitals or centres (WGS84). Used by src/lib/country-map.ts and scripts/country-maps/build_country_maps.py.",
+  "maxDotsForRing": 3,
+  "points": {
+    "AD": [42.546, 1.601],
+    "LI": [47.166, 9.555],
+    "LU": [49.815, 6.13],
+    "MC": [43.738, 7.424],
+    "MT": [35.9, 14.45],
+    "SM": [43.942, 12.458],
+    "VA": [41.902, 12.453]
+  }
+}

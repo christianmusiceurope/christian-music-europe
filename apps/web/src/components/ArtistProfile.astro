@@ -20,6 +20,7 @@ interface Props {
 const { artist } = Astro.props;
 const primary = artist.countries.find((country) => country.primary) ?? artist.countries[0];
 const kicker = [primary?.name, artist.genres[0]?.name].filter(Boolean).join(' · ');
+const primaryPage = primary?.slug && primary.europeanEditorialScope ? `/countries/${primary.slug}/` : undefined;
 const spotifyUrl = spotifyArtistUrl(artist.spotifyArtistId);
 const linkIcons: Record<string, {path: string; stroke?: boolean}> = {
   Website: {
@@ -262,8 +263,8 @@ const showRelatedArtists = artist.relatedArtists.length > 0;
       <section class="wrap country-band" id="more-from">
         <SectionHead
           title={`More from ${primary?.name ?? 'this country'}`}
-          href="/countries"
-          linkLabel="All countries"
+          href={primaryPage ?? '/countries'}
+          linkLabel={primaryPage ? `${primary?.name} page` : 'All countries'}
         />
         <div class="related-artist-grid">
           {artist.relatedArtists.map((other) => (

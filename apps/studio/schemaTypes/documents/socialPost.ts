@@ -14,6 +14,14 @@ export const socialPost = defineType({
   title: 'Social Post',
   type: 'document',
   icon: ShareIcon,
+  validation: (rule) =>
+    rule.custom((doc) => {
+      const artists = (doc?.artists as unknown[] | undefined) ?? []
+      const countries = (doc?.countries as unknown[] | undefined) ?? []
+      return artists.length > 0 || countries.length > 0
+        ? true
+        : 'Add at least one artist or one country, so the post has a page to appear on.'
+    }),
   fields: [
     defineField({
       name: 'platform',
@@ -35,8 +43,17 @@ export const socialPost = defineType({
       type: 'array',
       of: [{type: 'reference', to: [{type: 'artist'}]}],
       description:
-        'Artists tagged or featured in this post. The post appears on those artist pages.',
-      validation: (rule) => rule.required().min(1),
+        'Optional. Artists tagged or featured in this post. The post appears on those artist pages. A post needs at least one artist or one country.',
+      validation: (rule) => rule.unique(),
+    }),
+    defineField({
+      name: 'countries',
+      title: 'Countries',
+      type: 'array',
+      of: [{type: 'reference', to: [{type: 'country'}]}],
+      description:
+        'Optional. Countries this post is about, usually from a country hashtag in the caption (for example #Serbia, #Suomi or #Finnish). The post appears on those country pages. Posts also appear on the country pages of their artists automatically, so only add countries the artists do not already cover. A post needs at least one artist or one country.',
+      validation: (rule) => rule.unique(),
     }),
     defineField({
       name: 'postedAt',
@@ -106,8 +123,9 @@ export const socialPost = defineType({
       postedAt: 'postedAt',
       media: 'coverImage',
       artist: 'artists.0.name',
+      country: 'countries.0.name',
     },
-    prepare({caption, platform, postedAt, media, artist}) {
+    prepare({caption, platform, postedAt, media, artist, country}) {
       const platformLabel =
         SOCIAL_PLATFORMS.find((item) => item.value === platform)?.title ||
         platform ||
@@ -115,7 +133,7 @@ export const socialPost = defineType({
       const when = postedAt ? String(postedAt).slice(0, 10) : undefined
       return {
         title: String(caption ?? '').trim() || platformLabel,
-        subtitle: [platformLabel, when, artist].filter(Boolean).join(' · '),
+        subtitle: [platformLabel, when, artist || country].filter(Boolean).join(' · '),
         media,
       }
     },

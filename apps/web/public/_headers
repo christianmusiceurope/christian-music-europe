@@ -12,3 +12,11 @@
 /*/
   ! Content-Type
   Content-Type: text/html; charset=utf-8
+
+# The holding page must not be indexed, including when it is opened
+# directly at /opening-soon/ on the preview host.
+/opening-soon/
+  X-Robots-Tag: noindex
+
+/opening-soon/index.html
+  X-Robots-Tag: noindex

@@ -4,8 +4,22 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "cme-preview",
   "compatibility_date": "2026-11-09",
+  "main": "./worker/index.ts",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // Every request hits the Worker first so it can choose by hostname.
+    // Anything that is not the holding page is forwarded to this asset
+    // binding, which still applies _headers and the 404 page.
+    "run_worker_first": true
+  },
+  // Opening soon switch. "true" serves the holding page on
+  // christianmusiceurope.com and www.christianmusiceurope.com only.
+  // The workers.dev preview keeps the full site. Set this to "false"
+  // to serve the full site on every host. Workers Builds applies it
+  // on deploy. This file does not attach a custom domain.
+  "vars": {
+    "CME_OPENING_SOON": "true"
   }
 }

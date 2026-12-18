@@ -1,0 +1,158 @@
+---
+/**
+ * Temporary holding page. The Worker serves this on the public domain while
+ * CME_OPENING_SOON is true. It stays at /opening-soon/ on every host so the
+ * design can be checked on the preview address. No site chrome.
+ */
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Christian Music Europe: Opening soon</title>
+    <meta
+      name="description"
+      content="Christian Music Europe is getting a new home. Discover Christian music from across Europe, soon at christianmusiceurope.com."
+    />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#121212" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/brand/globe-192.png" />
+    <link rel="preload" href="/fonts/Unbounded-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/Manrope-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin />
+  </head>
+  <body>
+    <main class="copy">
+      <img class="logo" src="/brand/logo-full-light.png" alt="Christian Music Europe" />
+      <div class="kicker">Discovery platform for European Christian Music</div>
+      <h1>Opening<br />soon</h1>
+      <div class="rule" aria-hidden="true"></div>
+      <p>
+        Christian Music Europe is getting a new home. Discover Christian music from across Europe, soon at
+        christianmusiceurope.com.
+      </p>
+    </main>
+    <div class="visual" role="img" aria-label="Night view of Europe"></div>
+  </body>
+</html>
+
+<style is:global>
+  @font-face {
+    font-family: Unbounded;
+    src: url("/fonts/Unbounded-VariableFont_wght.ttf") format("truetype");
+    font-weight: 200 900;
+    font-style: normal;
+    font-display: block;
+  }
+
+  @font-face {
+    font-family: Manrope;
+    src: url("/fonts/Manrope-VariableFont_wght.ttf") format("truetype");
+    font-weight: 200 800;
+    font-style: normal;
+    font-display: block;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html,
+  body {
+    height: 100%;
+    background: #121212;
+  }
+
+  body {
+    color: #fff;
+    font-family: Manrope, sans-serif;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 64px 56px 64px 88px;
+  }
+
+  .logo {
+    width: 300px;
+    height: auto;
+    margin-bottom: 64px;
+  }
+
+  .kicker {
+    font-family: Manrope, sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.12em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    color: #ff6a00;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-family: Unbounded, sans-serif;
+    font-weight: 700;
+    font-size: 72px;
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+  }
+
+  .rule {
+    width: 88px;
+    height: 6px;
+    background: #7b2ff7;
+    margin: 36px 0 28px;
+  }
+
+  p {
+    font-size: 22px;
+    line-height: 1.5;
+    max-width: 30em;
+    color: #fff;
+  }
+
+  .visual {
+    background: #121212 url("/brand/night-europe.jpg") center / cover no-repeat;
+    border-left: 6px solid #7b2ff7;
+  }
+
+  @media (max-width: 800px) {
+    body {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 42vh;
+    }
+
+    .copy {
+      padding: 48px 28px 40px;
+    }
+
+    .logo {
+      width: 220px;
+      margin-bottom: 44px;
+    }
+
+    h1 {
+      font-size: 48px;
+    }
+
+    p {
+      font-size: 18px;
+    }
+
+    .visual {
+      border-left: 0;
+      border-top: 6px solid #7b2ff7;
+    }
+  }
+</style>

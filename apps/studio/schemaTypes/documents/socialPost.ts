@@ -64,11 +64,11 @@ export const socialPost = defineType({
     }),
     defineField({
       name: 'captionExcerpt',
-      title: 'Caption excerpt',
+      title: 'Caption',
       type: 'text',
-      rows: 3,
-      description: 'A short excerpt from the post caption, shown on the site.',
-      validation: (rule) => rule.max(280),
+      rows: 8,
+      description:
+        'Full post caption from Instagram, TikTok, or the other platform. Cards on the site show a short preview.',
     }),
     defineField({
       name: 'coverImage',

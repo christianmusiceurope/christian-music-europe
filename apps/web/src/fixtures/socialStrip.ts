@@ -10,7 +10,8 @@ export const placeholderPosts: SocialPostCard[] = [
     platform: 'instagram',
     url: '#',
     postedAt: '2026-11-08T12:00:00Z',
-    captionExcerpt: 'Placeholder caption for a CME Instagram post. One or two lines of text will appear here.',
+    captionExcerpt:
+      'Placeholder caption for a CME Instagram post. This fixture is longer than a short preview so the card can show how a full Instagram or TikTok caption is stored and then clamped to a few lines. Extra sentences, hashtags such as #ChristianMusicEurope #Placeholder, and a closing line keep the text well past a tweet-length excerpt without being real post copy.',
   },
   {
     id: 'fixture-post-2',

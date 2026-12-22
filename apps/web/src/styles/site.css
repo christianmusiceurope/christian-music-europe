@@ -1288,7 +1288,13 @@ a.channel-card:focus-visible {
 .channel-card .excerpt {
   font: 500 16px/1.45 var(--body);
   color: var(--muted);
-  flex: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  max-height: calc(1.45em * 3);
 }
 
 .channel-card .view {
@@ -1300,6 +1306,7 @@ a.channel-card:focus-visible {
   text-decoration-color: var(--purple);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
+  margin-top: auto;
 }
 
 .channel-follow {

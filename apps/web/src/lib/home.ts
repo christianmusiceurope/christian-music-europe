@@ -2,6 +2,7 @@ import { defineQuery } from 'groq';
 import { imageForSite, imageForSquare } from './images';
 import { filterAndSortArtistReleases, releaseWindow } from './releases';
 import { ARTIST_PAGE_SLUG, contentSource, LICENSED_IMAGE_FIELDS, LISTED_ARTIST, sanityClient } from './sanity';
+import type { MapCountry } from './map';
 import { mapSocialPost, WIDE_POST_LIMIT, type RawSocialPost } from './social';
 import type { ArticleCard, LicensedImage, ReleaseCard, SocialPostCard } from './types';
 
@@ -345,4 +346,42 @@ export async function getHomeSections(): Promise<HomeSections> {
     channels: content.posts.length > 0,
     articles: content.articles.length > 0,
   };
+}
+
+const HERO_GENRES_QUERY = defineQuery(/* groq */ `
+  *[_type == "artist" && defined(slug.current) && ${LISTED_ARTIST}]{
+    "genres": genres[]->name
+  }
+`);
+
+export type HeroTapes = {
+  countries: string[];
+  genres: string[];
+};
+
+/** Real catalogue names for the homepage sticker tapes. Empty in fixture mode. */
+export async function getHeroTapes(countries: MapCountry[] = []): Promise<HeroTapes> {
+  if (contentSource !== 'sanity') return { countries: [], genres: [] };
+
+  const raw = await sanityClient.fetch<Array<{ genres?: Array<string | null> | null }>>(HERO_GENRES_QUERY);
+
+  const countryNames = countries
+    .filter((country) => country.artists.length > 0)
+    .sort((a, b) => b.artists.length - a.artists.length || a.name.localeCompare(b.name, 'en'))
+    .slice(0, 4)
+    .map((country) => country.name);
+
+  const counts = new Map<string, number>();
+  for (const artist of raw ?? []) {
+    for (const genre of artist.genres ?? []) {
+      if (!genre) continue;
+      counts.set(genre, (counts.get(genre) ?? 0) + 1);
+    }
+  }
+  const genres = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en'))
+    .slice(0, 3)
+    .map(([name]) => name);
+
+  return { countries: countryNames, genres };
 }

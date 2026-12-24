@@ -5,6 +5,7 @@ import Icons from '../components/Icons.astro';
 import MobileMenu from '../components/MobileMenu.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
+import ScrollReveal from '../components/ScrollReveal.astro';
 import TabBar from '../components/TabBar.astro';
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
   noindex?: boolean;
   ogType?: string;
   jsonLd?: Record<string, unknown> | null;
+  theme?: 'zine' | 'legacy';
 }
 
 const {
@@ -29,6 +31,7 @@ const {
   noindex = false,
   ogType = 'website',
   jsonLd = null,
+  theme = 'legacy',
 } = Astro.props;
 
 const cfAnalyticsToken = import.meta.env.PUBLIC_CF_WEB_ANALYTICS_TOKEN?.trim() || undefined;
@@ -52,6 +55,7 @@ const json = jsonLd ? JSON.stringify(jsonLd).replaceAll('<', '\\u003c') : '';
     <link rel="apple-touch-icon" href="/brand/globe-192.png" />
     <link rel="preload" href="/fonts/Unbounded-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="preload" href="/fonts/Manrope-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/SpaceMono-Bold.ttf" as="font" type="font/ttf" crossorigin />
     <title>{title}</title>
     {json && <script type="application/ld+json" set:html={json} />}
     {
@@ -60,7 +64,7 @@ const json = jsonLd ? JSON.stringify(jsonLd).replaceAll('<', '\\u003c') : '';
       )
     }
   </head>
-  <body class="bg-charcoal font-sans text-ink antialiased">
+  <body class:list={[theme === 'zine' ? 'zine bg-white text-charcoal' : 'legacy bg-charcoal text-ink', 'font-sans antialiased']}>
     <a class="skip" href="#main">Skip to content</a>
     <Icons />
     <SiteHeader variant={header} current={current} />
@@ -71,5 +75,6 @@ const json = jsonLd ? JSON.stringify(jsonLd).replaceAll('<', '\\u003c') : '';
     <TabBar current={tab} />
     <MobileMenu current={current} highlightFinland={header === 'home'} />
     <EmbedController />
+    {theme === 'zine' && <ScrollReveal />}
   </body>
 </html>

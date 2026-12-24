@@ -75,6 +75,19 @@ const showVideos = artist.videos.length > 0;
 const showArticles = !showVideos && artist.articles.length > 0;
 const showGrid = showReleases || showEvents || showPosts || showVideos || showArticles;
 const showRelatedArtists = artist.relatedArtists.length > 0;
+
+function artistInitials(name: string): string {
+  return (
+    name
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase() || '?'
+  );
+}
 ---
 
 <article class="artist-page">
@@ -278,7 +291,7 @@ const showRelatedArtists = artist.relatedArtists.length > 0;
                   height="400"
                 />
               ) : (
-                <div class="acard-photo is-empty" aria-hidden="true"></div>
+                <div class="acard-photo is-empty" aria-hidden="true">{artistInitials(other.name)}</div>
               )}
               <h3>{other.name}</h3>
               {other.genres.length > 0 && <p class="g">{other.genres.join(' · ')}</p>}

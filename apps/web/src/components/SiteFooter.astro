@@ -13,47 +13,42 @@ const sections = [
 ].filter((item): item is { href: string; label: string } => Boolean(item));
 ---
 
-<footer class="foot">
-  <div class="horizon" aria-hidden="true">
-    {/* night-europe.jpg: CME's own image, rights-cleared. Decorative background. */}
-    <img src="/brand/night-europe.jpg" alt="" />
+<footer class="zine-footer foot">
+  <div class="wrap zine-footer-grid">
+    <div class="zine-footer-brand">
+      <img src="/brand/logo-full-light.png" alt="Christian Music Europe" width="280" height="112" />
+      <p class="zine-footer-note">Christian music from every corner of Europe.</p>
+    </div>
+    {sections.length > 0 && (
+      <div>
+        <h5>Sections</h5>
+        <ul>
+          {sections.map((item) => (
+            <li><a href={item.href}>{item.label}</a></li>
+          ))}
+        </ul>
+      </div>
+    )}
+    <div>
+      <h5>Discover</h5>
+      <ul>
+        <li><a href={href('countries')}>Country map</a></li>
+        <li><a href="/countries/">All countries</a></li>
+        <li><a href="/play/">Where in Europe?</a></li>
+      </ul>
+    </div>
+    {/* Plain labels until official CME profile URLs are published. "Follow CME" on the homepage points here. */}
+    <div id="follow-cme">
+      <h5>Follow</h5>
+      <ul>
+        <li>X</li>
+        <li>Instagram</li>
+        <li>YouTube</li>
+        <li>Spotify</li>
+      </ul>
+    </div>
   </div>
-  <div class="foot-overlay" aria-hidden="true"></div>
-  <div class="wrap">
-    <div class="grid">
-      <div style="grid-column:1/5">
-        <img src="/brand/logo-full-light.png" style="width:300px" alt="Christian Music Europe" />
-      </div>
-      {sections.length > 0 && (
-        <div style="grid-column:6/8">
-          <h5>Sections</h5>
-          <ul>
-            {sections.map((item) => (
-              <li><a href={item.href}>{item.label}</a></li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <div style="grid-column:8/10">
-        <h5>Discover</h5>
-        <ul>
-          <li><a href={href('countries')}>Country map</a></li>
-          <li><a href="/countries/">All countries</a></li>
-        </ul>
-      </div>
-      {/* Plain labels until official CME profile URLs are published. "Follow CME" on the homepage points here. */}
-      <div style="grid-column:10/13" id="follow-cme">
-        <h5>Follow</h5>
-        <ul>
-          <li>X</li>
-          <li>Instagram</li>
-          <li>YouTube</li>
-          <li>Spotify</li>
-        </ul>
-      </div>
-    </div>
-    <div class="legal">
-      <span class="meta">&copy; Christian Music Europe</span>
-    </div>
+  <div class="wrap zine-footer-legal">
+    <span class="meta">&copy; Christian Music Europe</span>
   </div>
 </footer>

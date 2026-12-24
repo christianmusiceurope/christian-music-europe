@@ -1,6 +1,5 @@
 ---
-import { compactNav, homeNav, sectionHref, swipeNav, visibleNav } from '../content/navigation';
-import { europeEditionLabel } from '../lib/dates';
+import { compactNav, homeNav, sectionHref, visibleNav } from '../content/navigation';
 import { newsletterEnabled } from '../lib/flags';
 import { getHomeSections } from '../lib/home';
 
@@ -13,134 +12,37 @@ const { variant = 'home', current } = Astro.props;
 const onHome = Astro.url.pathname === '/';
 const available = await getHomeSections();
 const items = visibleNav(variant === 'home' ? homeNav : compactNav, available);
-const swipeItems = visibleNav(swipeNav, available);
-const edition = europeEditionLabel();
+const liveHref = available.live ? (onHome ? '#live' : '/#live') : '/countries/';
 ---
 
-{
-  variant === 'home' ? (
-    <header>
-      <div class="mhead">
-        <a class="compact" href="/" aria-label="Christian Music Europe, home">
-          <img class="g" src="/brand/globe-192.png" alt="" width="34" height="34" />
-          <img class="w" src="/brand/wordmark-straight-white.png" alt="Christian Music Europe" />
-        </a>
-        <div class="icons">
-          <a class="icon-btn menu-btn" href="#menu" data-menu-open aria-expanded="false" aria-controls="menu" aria-label="Open menu">
-            <svg class="ico"><use href="#i-menu" /></svg>
-          </a>
-        </div>
-      </div>
-
-      <div class="util d-only">
-        <div class="wrap">
-          <span class="meta">{edition}</span>
-          <div class="r">
-            {/* Search and Submit your music are hidden until they work. */}
-            {newsletterEnabled && <a class="meta" href="#newsletter" style="color:#fff">Newsletter</a>}
-          </div>
-        </div>
-      </div>
-
-      <div class="mast">
-        {/* night-europe.jpg: CME's own image, rights-cleared. Decorative background. */}
-        <img class="sat" src="/brand/night-europe.jpg" alt="" />
-        <img class="logo" src="/brand/logo-full-light.png" alt="Christian Music Europe" />
-        <div class="tag d-only">
-          <p>Christian music from every corner of Europe: artists, releases and live dates.</p>
-        </div>
-      </div>
-
-      <nav class="nav d-only" aria-label="Sections">
-        <div class="wrap">
-          <ul>
-            {items.map((item) => (
-              <li class={item.id === current ? 'on' : undefined}>
-                <a
-                  href={sectionHref(item, onHome, current, Astro.url.pathname)}
-                  aria-current={item.id === current ? 'page' : undefined}
-                >
-                  {item.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-          <div class="icons">
-            <a class="icon-btn" href="#menu" data-menu-open aria-expanded="false" aria-controls="menu" aria-label="Open menu">
-              <svg class="ico"><use href="#i-menu" /></svg>
-            </a>
-          </div>
-        </div>
-      </nav>
-
-      <nav class="swipe m-only" aria-label="Sections">
-        {swipeItems.map((item) => (
+<header class="zine-header">
+  <div class="zine-header-bar">
+    <a class="zine-logo" href="/" aria-label="Christian Music Europe, home">
+      <img src="/brand/logo-full-light.png" alt="Christian Music Europe" width="230" height="92" />
+    </a>
+    <nav class="zine-nav d-only" aria-label="Sections">
+      {
+        items.map((item, index) => (
           <a
+            class:list={['zine-nav-sticker', `tilt-${(index % 4) + 1}`, item.id === current && 'is-on']}
             href={sectionHref(item, onHome, current, Astro.url.pathname)}
-            class={item.id === current ? 'on' : undefined}
             aria-current={item.id === current ? 'page' : undefined}
           >
             {item.label}
           </a>
-        ))}
-      </nav>
-    </header>
-  ) : (
-    <header class="snav d-only">
-      <div class="wrap">
-        <a class="compact" href="/" aria-label="Christian Music Europe, home">
-          <img class="g" src="/brand/globe-192.png" alt="" width="40" height="40" />
-          <img class="w" src="/brand/wordmark-straight-white.png" alt="Christian Music Europe" />
-        </a>
-        <ul>
-          {items.map((item) => (
-            <li class={item.id === current ? 'on' : undefined}>
-              <a
-                href={sectionHref(item, onHome, current, Astro.url.pathname)}
-                aria-current={item.id === current ? 'page' : undefined}
-              >
-                {item.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-        <div class="icons">
-          {newsletterEnabled && <a class="btn pur" href="/#newsletter">Newsletter</a>}
-        </div>
-      </div>
-      <div class="progress" aria-hidden="true"><span data-progress></span></div>
-    </header>
-  )
-}
-
-{
-  variant === 'compact' && (
-    <div class="mhead">
-      <a class="compact" href="/" aria-label="Christian Music Europe, home">
-        <img class="g" src="/brand/globe-192.png" alt="" width="34" height="34" />
-        <img class="w" src="/brand/wordmark-straight-white.png" alt="Christian Music Europe" />
-      </a>
-      <div class="icons">
-        <a class="icon-btn menu-btn" href="#menu" data-menu-open aria-expanded="false" aria-controls="menu" aria-label="Open menu">
-          <svg class="ico"><use href="#i-menu" /></svg>
-        </a>
-      </div>
-    </div>
-  )
-}
-
-{
-  variant === 'compact' && (
-    <script>
-      const bar = document.querySelector('[data-progress]');
-      if (bar instanceof HTMLElement) {
-        const update = () => {
-          const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-          const progress = scrollable > 0 ? Math.min(100, (window.scrollY / scrollable) * 100) : 0;
-          bar.style.width = `${progress}%`;
-        };
-        window.addEventListener('scroll', update, { passive: true });
+        ))
       }
-    </script>
-  )
-}
+      {
+        newsletterEnabled && (
+          <a class="zine-nav-sticker tilt-2" href={onHome ? '#newsletter' : '/#newsletter'}>
+            Newsletter
+          </a>
+        )
+      }
+      <a class="zine-nav-sticker zine-nav-cta tilt-cta" href={liveHref}>Hear it live</a>
+    </nav>
+    <a class="zine-menu-btn m-only" href="#menu" data-menu-open aria-expanded="false" aria-controls="menu" aria-label="Open menu">
+      Menu
+    </a>
+  </div>
+</header>

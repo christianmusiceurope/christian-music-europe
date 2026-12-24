@@ -1,0 +1,36 @@
+---
+import EuropeDotSticker from './EuropeDotSticker.astro';
+
+interface Props {
+  countries: string[];
+  genres: string[];
+  releasesHref: string;
+}
+
+const { countries, genres, releasesHref } = Astro.props;
+const countryTape = countries.join(' / ');
+const genreTape = genres.join(' · ');
+---
+
+<section class="zine-hero" aria-labelledby="zine-hero-title">
+  <p class="zine-hero-bgword" aria-hidden="true">Loud</p>
+  <div class="zine-hero-copy">
+    <p class="zine-stamp zine-stamp-orange">Europe's underground, turned up</p>
+    <h1 id="zine-hero-title" class="zine-hero-title">
+      <span class="zine-cut zine-cut-charcoal">Discover</span>
+      <span class="zine-cut zine-cut-purple">Europe's sound</span>
+    </h1>
+    <div class="zine-hero-actions">
+      <a class="zine-btn zine-btn-purple" href="/countries/">Explore artists</a>
+      <a class="zine-btn zine-btn-white" href={releasesHref}>New releases</a>
+    </div>
+  </div>
+  <div class="zine-hero-aside">
+    <p class="zine-stamp zine-stamp-dark">No filler</p>
+    <div class="zine-map-sticker">
+      <EuropeDotSticker />
+    </div>
+    {countryTape && <p class="zine-tape">{countryTape}</p>}
+    {genreTape && <p class="zine-tape zine-tape-orange">{genreTape}</p>}
+  </div>
+</section>

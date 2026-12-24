@@ -1,0 +1,22 @@
+---
+/**
+ * Decorative Europe dot map for the Street Zine hero sticker.
+ * Uses the same Natural Earth grid as /countries. Not interactive.
+ */
+import grid from '../data/europe-dots.json';
+
+const circles: string[] = [];
+for (const cells of Object.values(grid.dots as Record<string, number[]>)) {
+  for (let n = 0; n < cells.length; n += 2) {
+    circles.push(`<circle cx="${cells[n] + 0.5}" cy="${cells[n + 1] + 0.5}" r="0.36"/>`);
+  }
+}
+---
+
+<svg
+  class="zine-map-svg"
+  viewBox={`0 0 ${grid.nx} ${grid.ny}`}
+  role="img"
+  aria-label="Dot map of Europe"
+  set:html={circles.join('')}
+/>

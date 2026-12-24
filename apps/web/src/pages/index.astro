@@ -4,6 +4,7 @@
  * There is no demo or hardcoded content on this page.
  */
 import ArtistSpotlight from '../components/ArtistSpotlight.astro';
+import HomeHero from '../components/HomeHero.astro';
 import PlayEntry from '../components/PlayEntry.astro';
 import EuropeDotMap from '../components/EuropeDotMap.astro';
 import HomeReleases from '../components/HomeReleases.astro';
@@ -12,11 +13,13 @@ import Layout from '../layouts/Layout.astro';
 import LiveInEurope from '../components/LiveInEurope.astro';
 import NewsletterBand from '../components/NewsletterBand.astro';
 import SocialChannels from '../components/SocialChannels.astro';
-import { getHomeContent } from '../lib/home';
+import { getHeroTapes, getHomeContent } from '../lib/home';
 import { getMapData } from '../lib/map';
 import { getCurrentSpotlight } from '../lib/spotlight';
 
 const [spotlight, mapData, home] = await Promise.all([getCurrentSpotlight(), getMapData(), getHomeContent()]);
+const tapes = await getHeroTapes(mapData.countries);
+const releasesHref = home.releases.length > 0 ? '#releases' : '/countries/?mode=releases';
 ---
 
 <Layout
@@ -25,7 +28,10 @@ const [spotlight, mapData, home] = await Promise.all([getCurrentSpotlight(), get
   header="home"
   current="home"
   tab="home"
+  theme="zine"
 >
+  <HomeHero countries={tapes.countries} genres={tapes.genres} releasesHref={releasesHref} />
+
   {spotlight && <ArtistSpotlight spotlight={spotlight} />}
 
   <HomeReleases releases={home.releases} />

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./mockup.css";
 @import "./site.css";
+@import "./street-zine.css";
 
 @font-face {
   font-family: "CME Unbounded";
@@ -18,10 +19,27 @@
   font-display: block;
 }
 
+@font-face {
+  font-family: "CME Space Mono";
+  src: url("/fonts/SpaceMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "CME Space Mono";
+  src: url("/fonts/SpaceMono-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
 @theme {
   --font-sans: "CME Manrope", sans-serif;
   --font-heading: "CME Unbounded", sans-serif;
   --font-body: "CME Manrope", sans-serif;
+  --font-mono: "CME Space Mono", monospace;
   --color-charcoal: #121212;
   --color-raised: #1a1a1a;
   --color-ink: #ffffff;
@@ -29,4 +47,5 @@
   --color-rule: #2e2e2e;
   --color-purple: #7b2ff7;
   --color-orange: #ff6a00;
+  --color-teal: #85ced1;
 }

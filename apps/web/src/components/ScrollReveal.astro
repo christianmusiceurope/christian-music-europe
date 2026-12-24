@@ -1,0 +1,83 @@
+---
+/**
+ * Street Zine scroll reveals for Phase 1 pages.
+ * Progressive enhancement: content stays visible without JS.
+ * Above-the-fold items are marked in immediately. Reduced motion skips the effect.
+ */
+---
+
+<script>
+  const SELECTOR = [
+    '.spotlight',
+    '.home-block',
+    '.home-channels',
+    '.channels',
+    '.play-entry-wrap',
+    '.dmap',
+    '.home-release',
+    '.home-article',
+    '.ev-row',
+    '.artist-blocks > *',
+    '.country-band',
+    '.acard',
+    '.upcoming',
+    '.nr-card',
+    '.artist-page .secthead',
+  ].join(',');
+
+  function prefersReducedMotion() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function inViewport(el: Element) {
+    const rect = el.getBoundingClientRect();
+    return rect.top < window.innerHeight * 0.92 && rect.bottom > 40;
+  }
+
+  function start() {
+    if (!document.body.classList.contains('zine')) return;
+    if (prefersReducedMotion() || !('IntersectionObserver' in window)) return;
+
+    const nodes = [...document.querySelectorAll<HTMLElement>(SELECTOR)];
+    if (!nodes.length) return;
+
+    nodes.forEach((node, index) => {
+      node.setAttribute('data-reveal', '');
+      node.style.setProperty('--reveal-delay', `${Math.min(index % 6, 5) * 40}ms`);
+    });
+
+    document.body.classList.add('reveal-on');
+
+    const pending: HTMLElement[] = [];
+    for (const node of nodes) {
+      if (inViewport(node)) node.classList.add('is-in');
+      else pending.push(node);
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const target = entry.target as HTMLElement;
+          target.classList.add('is-in');
+          observer.unobserve(target);
+        }
+      },
+      { rootMargin: '0px 0px -6% 0px', threshold: 0.01 },
+    );
+
+    for (const node of pending) observer.observe(node);
+
+    window.setTimeout(() => {
+      for (const node of nodes) {
+        if (inViewport(node)) node.classList.add('is-in');
+      }
+    }, 2400);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else {
+    start();
+  }
+</script>

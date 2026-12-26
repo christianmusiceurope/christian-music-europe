@@ -75,6 +75,7 @@ export function resolveSpotlight(raw: SpotlightRecord | null | undefined, today 
     startDateLabel,
     headline,
     intro,
+    artistName: raw.artist.name,
     artistSlug: raw.artist.slug,
     countries,
     genres,

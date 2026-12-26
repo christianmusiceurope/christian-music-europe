@@ -2,6 +2,7 @@ import { defineQuery } from 'groq';
 import { imageForSite, imageForSquare } from './images';
 import { filterAndSortArtistReleases, releaseWindow } from './releases';
 import { ARTIST_PAGE_SLUG, contentSource, LICENSED_IMAGE_FIELDS, LISTED_ARTIST, sanityClient } from './sanity';
+import type { HeroTapes } from './hero';
 import type { MapCountry } from './map';
 import { mapSocialPost, WIDE_POST_LIMIT, type RawSocialPost } from './social';
 import type { ArticleCard, LicensedImage, ReleaseCard, SocialPostCard } from './types';
@@ -353,11 +354,6 @@ const HERO_GENRES_QUERY = defineQuery(/* groq */ `
     "genres": genres[]->name
   }
 `);
-
-export type HeroTapes = {
-  countries: string[];
-  genres: string[];
-};
 
 /** Real catalogue names for the homepage sticker tapes. Empty in fixture mode. */
 export async function getHeroTapes(countries: MapCountry[] = []): Promise<HeroTapes> {

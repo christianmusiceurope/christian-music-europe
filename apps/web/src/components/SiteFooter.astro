@@ -1,5 +1,6 @@
 ---
 import { getHomeSections } from '../lib/home';
+import ThemeToggle from './ThemeToggle.astro';
 
 const onHome = Astro.url.pathname === '/';
 const href = (hash: string) => (onHome ? `#${hash}` : `/#${hash}`);
@@ -50,5 +51,6 @@ const sections = [
   </div>
   <div class="wrap zine-footer-legal">
     <span class="meta">&copy; Christian Music Europe</span>
+    <ThemeToggle />
   </div>
 </footer>

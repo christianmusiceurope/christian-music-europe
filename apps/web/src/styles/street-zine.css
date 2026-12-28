@@ -117,19 +117,13 @@ body {
   box-shadow: 4px 4px 0 var(--zine-white);
 }
 
-.zine-header-mobile {
-  display: none;
-  align-items: center;
-  gap: 10px;
-}
-
 .zine-theme-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: var(--zine-white);
   color: var(--zine-charcoal);
-  border: 3px solid var(--zine-white);
+  border: 3px solid var(--zine-charcoal);
   padding: 10px 14px;
   font-family: var(--zine-head);
   font-weight: 700;
@@ -138,12 +132,15 @@ body {
   letter-spacing: 0.02em;
   text-transform: uppercase;
   cursor: pointer;
+  box-shadow: 4px 4px 0 var(--zine-orange);
 }
 
-.mmenu .icons {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.zine-menu-theme {
+  margin-top: 28px;
+}
+
+.zine-footer .zine-theme-toggle {
+  border-color: var(--zine-white);
 }
 
 .zine-footer {
@@ -194,6 +191,10 @@ body {
 }
 
 .zine-footer-legal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   border-top: 3px solid var(--zine-white);
   padding: 18px 0 28px;
 }
@@ -1054,10 +1055,6 @@ body.zine .acard .g {
 }
 
 @media (max-width: 600px) {
-  .zine-header-mobile {
-    display: flex;
-  }
-
   body.zine {
     padding-bottom: 66px;
   }
@@ -1129,6 +1126,10 @@ html[data-cme-theme="dark"] body.legacy a.zine-nav-cta {
 
 html[data-cme-theme="dark"] .zine-footer {
   box-shadow: 0 -3px 0 var(--zine-white);
+}
+
+html[data-cme-theme="dark"] .mmenu .zine-theme-toggle {
+  border-color: var(--zine-white);
 }
 
 html[data-cme-theme="dark"] .mmenu.is-open,

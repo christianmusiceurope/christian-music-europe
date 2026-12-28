@@ -914,7 +914,8 @@ html[data-theme="light"] .article-canvas .toc ol {
   background: var(--orange);
   margin: 18px 0 16px;
 }
-.spotlight h1 {
+.spotlight h1,
+.spotlight h2 {
   font: 800 80px/0.92 var(--head);
   letter-spacing: -0.03em;
   margin: 0 0 22px;
@@ -1204,7 +1205,8 @@ html[data-theme="light"] .article-canvas .toc ol {
   .spotlight .copy {
     padding: 22px 0 0;
   }
-  .spotlight h1 {
+  .spotlight h1,
+  .spotlight h2 {
     font-size: 52px;
     line-height: 0.98;
     margin: 0 0 16px;

@@ -206,6 +206,7 @@ export type SpotlightView = {
   startDateLabel: string;
   headline: string;
   intro?: string;
+  artistName: string;
   artistSlug: string;
   countries: string[];
   genres: string[];

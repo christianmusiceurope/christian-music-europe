@@ -2,6 +2,7 @@
 import { compactNav, homeNav, sectionHref, visibleNav } from '../content/navigation';
 import { newsletterEnabled } from '../lib/flags';
 import { getHomeSections } from '../lib/home';
+import ThemeToggle from './ThemeToggle.astro';
 
 interface Props {
   variant?: 'home' | 'compact';
@@ -40,9 +41,13 @@ const liveHref = available.live ? (onHome ? '#live' : '/#live') : '/countries/';
         )
       }
       <a class="zine-nav-sticker zine-nav-cta tilt-cta" href={liveHref}>Hear it live</a>
+      <ThemeToggle class="d-only" />
     </nav>
-    <a class="zine-menu-btn m-only" href="#menu" data-menu-open aria-expanded="false" aria-controls="menu" aria-label="Open menu">
-      Menu
-    </a>
+    <div class="zine-header-mobile m-only">
+      <ThemeToggle />
+      <a class="zine-menu-btn" href="#menu" data-menu-open aria-expanded="false" aria-controls="menu" aria-label="Open menu">
+        Menu
+      </a>
+    </div>
   </div>
 </header>

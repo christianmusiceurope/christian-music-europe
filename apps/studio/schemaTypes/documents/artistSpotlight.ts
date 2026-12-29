@@ -42,18 +42,34 @@ export const artistSpotlight = defineType({
       name: 'ctaLabel',
       title: 'Primary button label',
       type: 'string',
-      description: 'Optional. Purple button that links to the artist page. If empty, the site uses "Read more".',
+      description: 'Optional. Label on the purple button. If empty, the site uses "Read more".',
       initialValue: 'Read more',
       validation: (rule) => rule.max(24),
+    }),
+    defineField({
+      name: 'ctaUrl',
+      title: 'CTA link',
+      type: 'url',
+      description:
+        'Optional. Link for the purple button. Use a site path starting with / or an https:// URL. If empty, the button links to the spotlight artist page.',
+      validation: (rule) => rule.uri({allowRelative: true, scheme: ['http', 'https']}),
     }),
     defineField({
       name: 'secondaryCtaLabel',
       title: 'Secondary button label',
       type: 'string',
       description:
-        'Optional. White button that links to the countries page. If empty, the site uses "Explore Christian music from Europe".',
+        'Optional. Label on the white button. If empty, the site uses "Explore Christian music from Europe".',
       initialValue: 'Explore Christian music from Europe',
       validation: (rule) => rule.max(40),
+    }),
+    defineField({
+      name: 'secondaryCtaUrl',
+      title: 'Secondary CTA link',
+      type: 'url',
+      description:
+        'Optional. Link for the white button. Use a site path starting with / or an https:// URL. If empty, the button links to /countries/.',
+      validation: (rule) => rule.uri({allowRelative: true, scheme: ['http', 'https']}),
     }),
     defineField({
       name: 'intro',

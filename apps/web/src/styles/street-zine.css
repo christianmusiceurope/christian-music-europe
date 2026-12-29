@@ -586,17 +586,18 @@ body.zine .icon-link:focus-visible {
   position: relative;
   width: 100%;
   margin: 0;
-  padding: 36px 40px 48px;
+  padding: 28px max(28px, calc((100vw - 1440px) / 2 + 28px)) 40px max(28px, calc((100vw - 1440px) / 2 + 28px));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    "kicker media"
+    "kicker ."
     "title media"
     "intro media"
     "actions media";
   column-gap: 36px;
-  row-gap: 18px;
+  row-gap: 22px;
   align-items: start;
+  align-content: start;
   overflow: visible;
   min-height: 0;
 }
@@ -669,7 +670,7 @@ body.zine .icon-link:focus-visible {
 .zine-hero-intro {
   grid-area: intro;
   margin: 0;
-  max-width: 38rem;
+  max-width: 670px;
   font-family: var(--zine-body);
   font-size: clamp(16px, 1.4vw, 20px);
   line-height: 1.45;
@@ -681,12 +682,13 @@ body.zine .icon-link:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 12px;
+  gap: 10px;
   width: clamp(339px, calc(339px + (100vw - 1200px) * 101 / 240), 440px);
+  padding: 0 14px 14px 0;
 }
 
 .zine-hero-photo {
-  margin: 0;
+  margin: 6px 4px 10px 0;
   width: 100%;
   background: var(--zine-white);
   border: 8px solid var(--zine-white);
@@ -792,7 +794,7 @@ body.zine a.zine-stamp-orange {
   flex-direction: column;
   align-items: flex-start;
   gap: 16px;
-  margin-top: 4px;
+  margin-top: 0;
 }
 
 .zine-btn {
@@ -1001,7 +1003,6 @@ body.zine .acard .g {
 
   .zine-hero.is-spotlight {
     min-height: calc(740 / 1440 * 100vw);
-    padding-right: 24px;
   }
 }
 
@@ -1033,6 +1034,11 @@ body.zine .acard .g {
     padding: 12px 20px;
   }
 
+  .zine-hero {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
   .zine-logo img {
     width: 180px;
   }
@@ -1059,11 +1065,13 @@ body.zine .acard .g {
       "actions";
     padding: 24px 16px 40px;
     min-height: 0;
+    row-gap: 20px;
   }
 
   .zine-hero-media {
     width: 100%;
     align-items: stretch;
+    padding: 0;
   }
 
   .zine-hero-photo {

@@ -12,7 +12,7 @@ const countryTape = hero.mode === 'spotlight' ? hero.countries.join(' / ') : '';
 const genreTape = hero.mode === 'spotlight' ? hero.genres.join(' · ') : '';
 const placement = hero.mode === 'spotlight' ? chooseHeroPhotoPlacement(hero.countryCodes) : undefined;
 const heroStyle = placement
-  ? `--photo-shift-x: ${placement.shiftX}px; --photo-shift-y: ${placement.shiftY}px; --hero-fit: ${heroMinHeightForPlacement(placement)}px;`
+  ? `--photo-shift-x: ${placement.shiftX}px; --photo-shift-y: ${placement.shiftY}px; --photo-scale: ${placement.scale}; --hero-fit: ${heroMinHeightForPlacement(placement)}px; --hero-fit-sm: ${heroMinHeightForPlacement(placement, 1200)}px;`
   : undefined;
 ---
 
@@ -20,6 +20,7 @@ const heroStyle = placement
   class:list={['zine-hero', hero.mode === 'spotlight' ? 'is-spotlight' : 'is-fallback']}
   aria-labelledby="zine-hero-title"
   data-photo-pos={placement?.pos}
+  data-narrow-copy={placement?.narrowCopy ? 'true' : undefined}
   style={heroStyle}
 >
   {

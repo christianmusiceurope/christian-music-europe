@@ -1,6 +1,7 @@
 ---
 import HeroEuropeMap from './HeroEuropeMap.astro';
 import type { HeroView } from '../lib/hero';
+import { chooseHeroPhotoPlacement, heroMinHeightForPlacement } from '../lib/hero-photo-pos';
 
 interface Props {
   hero: HeroView;
@@ -9,11 +10,17 @@ interface Props {
 const { hero } = Astro.props;
 const countryTape = hero.mode === 'spotlight' ? hero.countries.join(' / ') : '';
 const genreTape = hero.mode === 'spotlight' ? hero.genres.join(' · ') : '';
+const placement = hero.mode === 'spotlight' ? chooseHeroPhotoPlacement(hero.countryCodes) : undefined;
+const heroStyle = placement
+  ? `--photo-shift-x: ${placement.shiftX}px; --photo-shift-y: ${placement.shiftY}px; --hero-fit: ${heroMinHeightForPlacement(placement)}px;`
+  : undefined;
 ---
 
 <section
   class:list={['zine-hero', hero.mode === 'spotlight' ? 'is-spotlight' : 'is-fallback']}
   aria-labelledby="zine-hero-title"
+  data-photo-pos={placement?.pos}
+  style={heroStyle}
 >
   {
     hero.mode === 'spotlight' && (

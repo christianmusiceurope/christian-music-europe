@@ -41,13 +41,13 @@ const hero = heroFromSpotlight(spotlight);
     </div>
   )}
 
-  <div class="wrap play-entry-wrap">
-    <PlayEntry />
-  </div>
-
   <EuropeDotMap data={mapData} id="countries" showLists={false} linkHref="/countries/" linkLabel="Explore all countries" />
 
   <LatestArticles articles={home.articles} />
 
   <NewsletterBand />
+
+  <div class="wrap play-entry-wrap play-entry-home">
+    <PlayEntry />
+  </div>
 </Layout>

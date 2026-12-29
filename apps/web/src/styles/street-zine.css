@@ -476,6 +476,15 @@ body.zine .play-entry {
   box-shadow: 6px 6px 0 var(--zine-orange);
 }
 
+body.zine .play-entry-home {
+  padding-top: 8px;
+  padding-bottom: 48px;
+}
+
+body.zine .play-entry-home .play-entry {
+  margin-bottom: 0;
+}
+
 body.zine .play-entry-kicker {
   display: inline-flex;
   background: var(--zine-orange);

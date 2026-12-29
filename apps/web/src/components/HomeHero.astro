@@ -1,44 +1,78 @@
 ---
-import EuropeDotSticker from './EuropeDotSticker.astro';
+import HeroEuropeMap from './HeroEuropeMap.astro';
+import type { HeroView } from '../lib/hero';
+import { chooseHeroPhotoPlacement, heroMinHeightForPlacement } from '../lib/hero-photo-pos';
 
 interface Props {
-  kicker: string;
-  kickerHref?: string;
-  countries: string[];
-  genres: string[];
-  releasesHref: string;
+  hero: HeroView;
 }
 
-const { kicker, kickerHref, countries, genres, releasesHref } = Astro.props;
-const countryTape = countries.join(' / ');
-const genreTape = genres.join(' · ');
+const { hero } = Astro.props;
+const countryTape = hero.mode === 'spotlight' ? hero.countries.join(' / ') : '';
+const genreTape = hero.mode === 'spotlight' ? hero.genres.join(' · ') : '';
+const placement = hero.mode === 'spotlight' ? chooseHeroPhotoPlacement(hero.countryCodes) : undefined;
+const heroStyle = placement
+  ? `--photo-shift-x: ${placement.shiftX}px; --photo-shift-y: ${placement.shiftY}px; --photo-scale: ${placement.scale}; --hero-fit: ${heroMinHeightForPlacement(placement)}px; --hero-fit-sm: ${heroMinHeightForPlacement(placement, 1200)}px;`
+  : undefined;
 ---
 
-<section class="zine-hero" aria-labelledby="zine-hero-title">
-  <p class="zine-hero-bgword" aria-hidden="true">Loud</p>
-  <div class="zine-hero-copy">
-    {
-      kickerHref ? (
-        <a class="zine-stamp zine-stamp-orange" href={kickerHref}>{kicker}</a>
-      ) : (
-        <p class="zine-stamp zine-stamp-orange">{kicker}</p>
-      )
-    }
-    <h1 id="zine-hero-title" class="zine-hero-title">
-      <span class="zine-cut zine-cut-charcoal">Discover</span>
-      <span class="zine-cut zine-cut-purple">Europe's sound</span>
-    </h1>
-    <div class="zine-hero-actions">
-      <a class="zine-btn zine-btn-purple" href="/countries/">Explore artists</a>
-      <a class="zine-btn zine-btn-white" href={releasesHref}>New releases</a>
-    </div>
-  </div>
-  <div class="zine-hero-aside">
-    <p class="zine-stamp zine-stamp-dark">No filler</p>
-    <div class="zine-map-sticker">
-      <EuropeDotSticker />
-    </div>
-    {countryTape && <p class="zine-tape">{countryTape}</p>}
-    {genreTape && <p class="zine-tape zine-tape-orange">{genreTape}</p>}
-  </div>
+<section
+  class:list={['zine-hero', hero.mode === 'spotlight' ? 'is-spotlight' : 'is-fallback']}
+  aria-labelledby="zine-hero-title"
+  data-photo-pos={placement?.pos}
+  data-narrow-copy={placement?.narrowCopy ? 'true' : undefined}
+  style={heroStyle}
+>
+  {
+    hero.mode === 'spotlight' && (
+      <HeroEuropeMap highlightCodes={hero.countryCodes} />
+    )
+  }
+
+  {
+    hero.mode === 'spotlight' ? (
+      <>
+        <div class="zine-hero-kicker">
+          <a class="zine-stamp zine-stamp-orange" href={hero.kickerHref}>{hero.kicker}</a>
+          <p class="zine-hero-date">{hero.dateLabel}</p>
+        </div>
+        <h1 id="zine-hero-title" class="zine-hero-title">
+          <span class="zine-cut zine-cut-purple">{hero.headline}</span>
+        </h1>
+        {hero.intro && <p class="zine-hero-intro">{hero.intro}</p>}
+        <div class="zine-hero-actions">
+          <a class="zine-btn zine-btn-purple" href={hero.ctaHref}>{hero.ctaLabel}</a>
+          <a class="zine-btn zine-btn-white" href={hero.secondaryCtaHref}>{hero.secondaryCtaLabel}</a>
+        </div>
+        <div class="zine-hero-media">
+          {
+            hero.image?.url ? (
+              <figure class="zine-hero-photo">
+                <img src={hero.image.url} alt={hero.image.alt || hero.headline} />
+              </figure>
+            ) : null
+          }
+          {hero.image?.credit && <p class="zine-hero-credit">Photo: {hero.image.credit}</p>}
+          {
+            (countryTape || genreTape) && (
+              <div class="zine-hero-tapes">
+                {countryTape && <p class="zine-tape">{countryTape}</p>}
+                {genreTape && <p class="zine-tape zine-tape-orange">{genreTape}</p>}
+              </div>
+            )
+          }
+        </div>
+      </>
+    ) : (
+      <div class="zine-hero-copy">
+        <h1 id="zine-hero-title" class="zine-hero-title">
+          <span class="zine-cut zine-cut-charcoal">{hero.headlineLines[0]}</span>
+          <span class="zine-cut zine-cut-purple">{hero.headlineLines[1]}</span>
+        </h1>
+        <div class="zine-hero-actions">
+          <a class="zine-btn zine-btn-purple" href={hero.ctaHref}>{hero.ctaLabel}</a>
+        </div>
+      </div>
+    )
+  }
 </section>

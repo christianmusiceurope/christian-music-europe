@@ -204,11 +204,16 @@ export type ArticleDocument = {
 
 export type SpotlightView = {
   startDateLabel: string;
+  heroDateLabel: string;
+  kicker: string;
   headline: string;
   intro?: string;
+  ctaLabel: string;
+  secondaryCtaLabel: string;
   artistName: string;
   artistSlug: string;
   countries: string[];
+  countryCodes: string[];
   genres: string[];
   image?: LicensedImage;
   relatedPost?: { title: string; url: string };

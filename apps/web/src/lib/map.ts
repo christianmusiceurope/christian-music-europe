@@ -2,6 +2,7 @@ import { defineQuery } from 'groq';
 import grid from '../data/europe-dots.json';
 import cityLookup from '../data/venue-cities.json';
 import { projectToGrid } from './country-map';
+import { eventCalendarDate } from './dates';
 import { imageIsUsable } from './images';
 import { ARTIST_PAGE_SLUG, contentSource, LISTED_ARTIST, sanityClient } from './sanity';
 import type { LicensedImage } from './types';
@@ -268,7 +269,8 @@ export async function getMapData(): Promise<MapData> {
   for (const e of rawEvents ?? []) {
     const v = e.venue;
     const code = v?.country?.isoCode?.toUpperCase();
-    if (!e.title || !e.startDateTime || !v?.city || !code || !v.country?.europeanEditorialScope) continue;
+    const start = eventCalendarDate(e.startDateTime, e.timezone);
+    if (!e.title || !start || !v?.city || !code || !v.country?.europeanEditorialScope) continue;
     let lat = v.location?.lat, lng = v.location?.lng;
     if (typeof lat !== 'number' || typeof lng !== 'number') {
       const hit = lookup[`${code}:${v.city.trim().toLowerCase()}`];
@@ -283,7 +285,7 @@ export async function getMapData(): Promise<MapData> {
     events.push({
       id: e._id,
       title: e.title,
-      start: e.startDateTime,
+      start,
       timeZone: e.timezone,
       venue: v.name ?? '',
       city: v.city,

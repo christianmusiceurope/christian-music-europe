@@ -41,8 +41,18 @@ const heroStyle = placement
         </h1>
         {hero.intro && <p class="zine-hero-intro">{hero.intro}</p>}
         <div class="zine-hero-actions">
-          <a class="zine-btn zine-btn-purple" href={hero.ctaHref}>{hero.ctaLabel}</a>
-          <a class="zine-btn zine-btn-white" href={hero.secondaryCtaHref}>{hero.secondaryCtaLabel}</a>
+          <a
+            class="zine-btn zine-btn-purple"
+            href={hero.ctaHref}
+            target={hero.ctaExternal ? '_blank' : undefined}
+            rel={hero.ctaExternal ? 'noopener noreferrer' : undefined}
+          >{hero.ctaLabel}</a>
+          <a
+            class="zine-btn zine-btn-white"
+            href={hero.secondaryCtaHref}
+            target={hero.secondaryCtaExternal ? '_blank' : undefined}
+            rel={hero.secondaryCtaExternal ? 'noopener noreferrer' : undefined}
+          >{hero.secondaryCtaLabel}</a>
         </div>
         <div class="zine-hero-media">
           {

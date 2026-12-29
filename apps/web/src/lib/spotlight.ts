@@ -17,7 +17,9 @@ export type SpotlightRecord = {
   headline?: string | null;
   intro?: string | null;
   ctaLabel?: string | null;
+  ctaUrl?: string | null;
   secondaryCtaLabel?: string | null;
+  secondaryCtaUrl?: string | null;
   startDate?: string | null;
   relatedPostTitle?: string | null;
   relatedPostUrl?: string | null;
@@ -104,7 +106,9 @@ export function resolveSpotlight(raw: SpotlightRecord | null | undefined, today 
     headline,
     intro,
     ctaLabel: labelOrFallback(raw.ctaLabel, SPOTLIGHT_CTA_FALLBACK),
+    ctaUrl: raw.ctaUrl?.trim() || undefined,
     secondaryCtaLabel: labelOrFallback(raw.secondaryCtaLabel, SPOTLIGHT_SECONDARY_CTA_FALLBACK),
+    secondaryCtaUrl: raw.secondaryCtaUrl?.trim() || undefined,
     artistName: raw.artist.name,
     artistSlug: raw.artist.slug,
     countries,

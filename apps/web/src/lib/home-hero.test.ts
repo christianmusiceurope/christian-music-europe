@@ -28,8 +28,10 @@ test('hero uses the current spotlight copy, date, countries, and genres', () => 
     intro: sondae.intro,
     ctaLabel: 'Read more',
     ctaHref: '/artists/sondae/',
+    ctaExternal: false,
     secondaryCtaLabel: 'Explore Christian music from Europe',
     secondaryCtaHref: '/countries/',
+    secondaryCtaExternal: false,
     countries: ['Portugal', 'United Kingdom'],
     countryCodes: ['PT', 'GB'],
     genres: ['R&B', 'Pop'],
@@ -63,6 +65,44 @@ test('hero keeps custom spotlight labels and maps UK to GB', () => {
   assert.equal(hero.ctaLabel, 'Meet Sondae');
   assert.equal(hero.secondaryCtaLabel, 'See every country');
   assert.deepEqual(hero.countryCodes, ['PT', 'GB']);
+});
+
+test('spotlight buttons fall back to the artist page and countries page', () => {
+  const hero = heroFromSpotlight(sondae);
+  assert.equal(hero.mode, 'spotlight');
+  if (hero.mode !== 'spotlight') return;
+  assert.equal(hero.ctaHref, '/artists/sondae/');
+  assert.equal(hero.ctaExternal, false);
+  assert.equal(hero.secondaryCtaHref, '/countries/');
+  assert.equal(hero.secondaryCtaExternal, false);
+});
+
+test('spotlight buttons use a custom relative link in the same tab', () => {
+  const hero = heroFromSpotlight({
+    ...sondae,
+    ctaUrl: '/artists/sondae/#new-releases',
+    secondaryCtaUrl: '/live/',
+  });
+  assert.equal(hero.mode, 'spotlight');
+  if (hero.mode !== 'spotlight') return;
+  assert.equal(hero.ctaHref, '/artists/sondae/#new-releases');
+  assert.equal(hero.ctaExternal, false);
+  assert.equal(hero.secondaryCtaHref, '/live/');
+  assert.equal(hero.secondaryCtaExternal, false);
+});
+
+test('spotlight buttons open an external https link in a new tab', () => {
+  const hero = heroFromSpotlight({
+    ...sondae,
+    ctaUrl: 'https://example.com/sondae',
+    secondaryCtaUrl: 'https://christianmusiceurope.com/countries/',
+  });
+  assert.equal(hero.mode, 'spotlight');
+  if (hero.mode !== 'spotlight') return;
+  assert.equal(hero.ctaHref, 'https://example.com/sondae');
+  assert.equal(hero.ctaExternal, true);
+  assert.equal(hero.secondaryCtaHref, 'https://christianmusiceurope.com/countries/');
+  assert.equal(hero.secondaryCtaExternal, false);
 });
 
 test('country refs resolve to ISO codes used by the Europe dot grid', () => {

@@ -209,7 +209,9 @@ export type SpotlightView = {
   headline: string;
   intro?: string;
   ctaLabel: string;
+  ctaUrl?: string;
   secondaryCtaLabel: string;
+  secondaryCtaUrl?: string;
   artistName: string;
   artistSlug: string;
   countries: string[];

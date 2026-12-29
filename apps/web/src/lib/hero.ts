@@ -17,8 +17,10 @@ export type HeroView =
       intro?: string;
       ctaLabel: string;
       ctaHref: string;
+      ctaExternal: boolean;
       secondaryCtaLabel: string;
       secondaryCtaHref: string;
+      secondaryCtaExternal: boolean;
       countries: string[];
       countryCodes: string[];
       genres: string[];
@@ -44,6 +46,32 @@ export function isoFromCountryRef(id?: string | null, isoCode?: string | null): 
   const match = id?.trim().toLowerCase().match(/^country-([a-z]{2})$/);
   if (!match) return undefined;
   return match[1] === 'uk' ? 'GB' : match[1].toUpperCase();
+}
+
+const SITE_HOSTS = new Set(['christianmusiceurope.com', 'www.christianmusiceurope.com']);
+
+/** Keep a relative site path or an http(s) URL. Anything else falls back. */
+export function spotlightCtaHref(value: string | undefined, fallback: string): string {
+  const href = value?.trim();
+  if (!href) return fallback;
+  if (href.startsWith('/') && !href.startsWith('//')) return href;
+  try {
+    const url = new URL(href);
+    if (url.protocol === 'http:' || url.protocol === 'https:') return href;
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
+/** Absolute links to another host open in a new tab. Site paths stay in the same tab. */
+export function isExternalCtaHref(href: string): boolean {
+  if (href.startsWith('/')) return false;
+  try {
+    return !SITE_HOSTS.has(new URL(href).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
 }
 
 function cleanCodes(values: string[] | undefined): string[] {
@@ -79,9 +107,11 @@ export function heroFromSpotlight(spotlight: SpotlightView | undefined): HeroVie
     headline: spotlight.headline?.trim() || artistName,
     intro: spotlight.intro?.trim() || undefined,
     ctaLabel: spotlight.ctaLabel?.trim() || SPOTLIGHT_CTA_FALLBACK,
-    ctaHref: artistHref,
+    ctaHref: spotlightCtaHref(spotlight.ctaUrl, artistHref),
+    ctaExternal: isExternalCtaHref(spotlightCtaHref(spotlight.ctaUrl, artistHref)),
     secondaryCtaLabel: spotlight.secondaryCtaLabel?.trim() || SPOTLIGHT_SECONDARY_CTA_FALLBACK,
-    secondaryCtaHref: HERO_COUNTRIES_HREF,
+    secondaryCtaHref: spotlightCtaHref(spotlight.secondaryCtaUrl, HERO_COUNTRIES_HREF),
+    secondaryCtaExternal: isExternalCtaHref(spotlightCtaHref(spotlight.secondaryCtaUrl, HERO_COUNTRIES_HREF)),
     countries: cleanLabels(spotlight.countries),
     countryCodes: cleanCodes(spotlight.countryCodes),
     genres: cleanLabels(spotlight.genres),

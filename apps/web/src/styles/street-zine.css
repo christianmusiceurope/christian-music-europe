@@ -606,8 +606,8 @@ body.zine .icon-link:focus-visible {
   --photo-shift-x: 0px;
   --photo-shift-y: 0px;
   --photo-scale: 1;
-  --hero-fit: 752px;
-  --hero-fit-sm: 752px;
+  --hero-fit: 560px;
+  --hero-fit-sm: 520px;
   min-height: var(--hero-fit);
 }
 
@@ -854,6 +854,8 @@ a.zine-btn-purple {
 
 /* Homepage blocks */
 body.zine #releases {
+  position: relative;
+  z-index: 2;
   padding-top: 28px;
 }
 

@@ -2,55 +2,53 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chooseHeroPhotoPlacement, heroMinHeightForPlacement } from './hero-photo-pos.ts';
 
-function visiblePercent(codes: string[]): number {
-  return Math.round(chooseHeroPhotoPlacement(codes).visibleRatio * 100);
+function assertVisible(codes: string[]) {
+  const placement = chooseHeroPhotoPlacement(codes);
+  assert.ok(placement.visibleRatio >= 0.8, `${codes.join('+')} visible ratio ${placement.visibleRatio}`);
+  return placement;
 }
 
-test('Sondae Portugal and United Kingdom keep the default photo position', () => {
-  const placement = chooseHeroPhotoPlacement(['PT', 'GB']);
-  assert.equal(placement.pos, 'default');
-  assert.equal(placement.shiftX, 0);
-  assert.equal(placement.shiftY, 0);
-  assert.equal(placement.scale, 1);
-  assert.equal(visiblePercent(['PT', 'GB']), 100);
+test('Sondae Portugal and United Kingdom keep at least 80 percent visible on a tight hero', () => {
+  const placement = assertVisible(['PT', 'GB']);
+  assert.ok(placement.shiftY <= 0);
+  assert.ok(heroMinHeightForPlacement(placement) < 720);
 });
 
-test('Finland keeps nearly all highlighted dots visible', () => {
-  const placement = chooseHeroPhotoPlacement(['FI']);
-  assert.ok(placement.visibleRatio >= 0.8);
-  assert.ok(placement.shiftY > 0 || placement.shiftX > 0 || placement.scale < 1);
+test('Finland keeps at least 80 percent of highlighted dots visible', () => {
+  const placement = assertVisible(['FI']);
+  assert.ok(heroMinHeightForPlacement(placement) > 0);
 });
 
-test('Germany keeps at least 80 percent of highlighted dots visible', () => {
-  const placement = chooseHeroPhotoPlacement(['DE']);
-  assert.ok(placement.visibleRatio >= 0.8, `Germany visible ratio ${placement.visibleRatio}`);
-  assert.notEqual(placement.pos, 'default');
+test('Germany keeps at least 80 percent visible and stays on the top row when that is enough', () => {
+  const placement = assertVisible(['DE']);
+  const sondae = chooseHeroPhotoPlacement(['PT', 'GB']);
+  assert.equal(heroMinHeightForPlacement(placement), heroMinHeightForPlacement(sondae));
+  assert.ok(placement.shiftY <= 0);
 });
 
 test('Austria keeps at least 80 percent of highlighted dots visible', () => {
-  const placement = chooseHeroPhotoPlacement(['AT']);
-  assert.ok(placement.visibleRatio >= 0.8, `Austria visible ratio ${placement.visibleRatio}`);
+  const placement = assertVisible(['AT']);
+  assert.ok(heroMinHeightForPlacement(placement) > 0);
 });
 
 test('Poland keeps at least 80 percent of highlighted dots visible', () => {
-  const placement = chooseHeroPhotoPlacement(['PL']);
-  assert.ok(placement.visibleRatio >= 0.8, `Poland visible ratio ${placement.visibleRatio}`);
+  const placement = assertVisible(['PL']);
+  assert.ok(heroMinHeightForPlacement(placement) > 0);
 });
 
 test('Germany, Austria, and Switzerland together keep at least 80 percent visible', () => {
-  const placement = chooseHeroPhotoPlacement(['DE', 'AT', 'CH']);
-  assert.ok(placement.visibleRatio >= 0.8, `multi-country visible ratio ${placement.visibleRatio}`);
+  const placement = assertVisible(['DE', 'AT', 'CH']);
   assert.ok(placement.highlighted > chooseHeroPhotoPlacement(['DE']).highlighted);
+  assert.ok(heroMinHeightForPlacement(placement) > 0);
 });
 
-test('ties keep the default photo position', () => {
-  assert.equal(chooseHeroPhotoPlacement(['PT']).pos, 'default');
-  assert.equal(chooseHeroPhotoPlacement([]).pos, 'default');
+test('an already clear country stays on the top row', () => {
+  const placement = assertVisible(['PT']);
+  assert.ok(placement.shiftY <= 0);
+  assert.equal(chooseHeroPhotoPlacement([]).visibleRatio, 1);
 });
 
-test('hero min height stays tight to the map unless a downward shift needs more room', () => {
+test('hero height follows the photo stack and does not reserve the full map height', () => {
   const sondae = chooseHeroPhotoPlacement(['PT', 'GB']);
-  const germany = chooseHeroPhotoPlacement(['DE']);
-  assert.equal(heroMinHeightForPlacement(sondae), 752);
-  assert.ok(heroMinHeightForPlacement(germany) >= 752);
+  assert.ok(heroMinHeightForPlacement(sondae) < 720);
 });

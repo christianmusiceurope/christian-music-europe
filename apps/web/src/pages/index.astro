@@ -3,7 +3,6 @@
  * Homepage. Every block reads published Sanity documents and hides when empty.
  * There is no demo or hardcoded content on this page.
  */
-import ArtistSpotlight from '../components/ArtistSpotlight.astro';
 import HomeHero from '../components/HomeHero.astro';
 import PlayEntry from '../components/PlayEntry.astro';
 import EuropeDotMap from '../components/EuropeDotMap.astro';
@@ -13,15 +12,13 @@ import Layout from '../layouts/Layout.astro';
 import LiveInEurope from '../components/LiveInEurope.astro';
 import NewsletterBand from '../components/NewsletterBand.astro';
 import SocialChannels from '../components/SocialChannels.astro';
-import { heroStickersFromSpotlight } from '../lib/hero';
-import { getHeroTapes, getHomeContent } from '../lib/home';
+import { heroFromSpotlight } from '../lib/hero';
+import { getHomeContent } from '../lib/home';
 import { getMapData } from '../lib/map';
 import { getCurrentSpotlight } from '../lib/spotlight';
 
 const [spotlight, mapData, home] = await Promise.all([getCurrentSpotlight(), getMapData(), getHomeContent()]);
-const tapes = await getHeroTapes(mapData.countries);
-const stickers = heroStickersFromSpotlight(spotlight, tapes);
-const releasesHref = home.releases.length > 0 ? '#releases' : '/countries/?mode=releases';
+const hero = heroFromSpotlight(spotlight);
 ---
 
 <Layout
@@ -32,15 +29,7 @@ const releasesHref = home.releases.length > 0 ? '#releases' : '/countries/?mode=
   tab="home"
   theme="zine"
 >
-  <HomeHero
-    kicker={stickers.kicker}
-    kickerHref={stickers.kickerHref}
-    countries={stickers.countries}
-    genres={stickers.genres}
-    releasesHref={releasesHref}
-  />
-
-  {spotlight && <ArtistSpotlight spotlight={spotlight} />}
+  <HomeHero hero={hero} />
 
   <HomeReleases releases={home.releases} />
 

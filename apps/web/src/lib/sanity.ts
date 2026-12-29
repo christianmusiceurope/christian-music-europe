@@ -256,8 +256,11 @@ export const ARTICLE_BY_SLUG_QUERY = defineQuery(/* groq */ `
 export const CURRENT_SPOTLIGHT_QUERY = defineQuery(/* groq */ `
   *[_type == "artistSpotlight" && defined(artist) && artist->${LISTED_ARTIST} && defined(startDate) && startDate <= $today] | order(startDate desc, _updatedAt desc)[0]{
     _id,
+    kicker,
     headline,
     intro,
+    ctaLabel,
+    secondaryCtaLabel,
     startDate,
     relatedPostTitle,
     relatedPostUrl,
@@ -280,7 +283,9 @@ export const CURRENT_SPOTLIGHT_QUERY = defineQuery(/* groq */ `
         relationshipType,
         primary,
         country->{
+          _id,
           name,
+          isoCode,
           "slug": slug.current
         }
       },

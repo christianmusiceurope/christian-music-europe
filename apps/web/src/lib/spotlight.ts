@@ -1,4 +1,10 @@
 import { formatDateOnly, todayInHelsinki } from './dates';
+import {
+  isoFromCountryRef,
+  SPOTLIGHT_CTA_FALLBACK,
+  SPOTLIGHT_KICKER_FALLBACK,
+  SPOTLIGHT_SECONDARY_CTA_FALLBACK,
+} from './hero';
 import { relatedPostFromSocial } from './social';
 import { imageForHero } from './images';
 import { contentSource, CURRENT_SPOTLIGHT_QUERY, sanityClient } from './sanity';
@@ -7,8 +13,11 @@ import type { LicensedImage, PortableTextBlock, SpotlightView } from './types';
 
 export type SpotlightRecord = {
   _id?: string;
+  kicker?: string | null;
   headline?: string | null;
   intro?: string | null;
+  ctaLabel?: string | null;
+  secondaryCtaLabel?: string | null;
   startDate?: string | null;
   relatedPostTitle?: string | null;
   relatedPostUrl?: string | null;
@@ -27,7 +36,7 @@ export type SpotlightRecord = {
     biography?: PortableTextBlock[] | null;
     image?: LicensedImage | null;
     countryAssociations?: Array<{
-      country?: { name?: string; slug?: string } | null;
+      country?: { _id?: string; name?: string; slug?: string; isoCode?: string } | null;
     } | null>;
     genres?: Array<{ _id?: string; name?: string; slug?: string } | null>;
   } | null;
@@ -45,12 +54,22 @@ export function pickCurrentSpotlight<T extends { startDate?: string | null }>(
     })[0];
 }
 
+export function formatHeroDate(isoDate: string | undefined): string | undefined {
+  const label = formatDateOnly(isoDate);
+  return label ? label.toUpperCase() : undefined;
+}
+
+function labelOrFallback(value: string | null | undefined, fallback: string): string {
+  return value?.trim() || fallback;
+}
+
 export function resolveSpotlight(raw: SpotlightRecord | null | undefined, today = todayInHelsinki()): SpotlightView | undefined {
   if (!raw?.artist?.name || !raw.artist.slug || !raw.startDate) return undefined;
   if (raw.startDate > today) return undefined;
 
   const startDateLabel = formatDateOnly(raw.startDate);
-  if (!startDateLabel) return undefined;
+  const heroDateLabel = formatHeroDate(raw.startDate);
+  if (!startDateLabel || !heroDateLabel) return undefined;
 
   const headline = raw.headline?.trim() || raw.artist.name;
   const intro = raw.intro?.trim() || firstParagraph(raw.artist.biography ?? undefined) || undefined;
@@ -58,6 +77,13 @@ export function resolveSpotlight(raw: SpotlightRecord | null | undefined, today 
   const countries = (raw.artist.countryAssociations ?? [])
     .map((association) => association?.country?.name?.trim())
     .filter((name): name is string => Boolean(name));
+  const countryCodes = [
+    ...new Set(
+      (raw.artist.countryAssociations ?? [])
+        .map((association) => isoFromCountryRef(association?.country?._id, association?.country?.isoCode))
+        .filter((code): code is string => Boolean(code)),
+    ),
+  ];
   const genres = (raw.artist.genres ?? [])
     .map((genre) => genre?.name?.trim())
     .filter((name): name is string => Boolean(name));
@@ -73,11 +99,16 @@ export function resolveSpotlight(raw: SpotlightRecord | null | undefined, today 
 
   return {
     startDateLabel,
+    heroDateLabel,
+    kicker: labelOrFallback(raw.kicker, SPOTLIGHT_KICKER_FALLBACK),
     headline,
     intro,
+    ctaLabel: labelOrFallback(raw.ctaLabel, SPOTLIGHT_CTA_FALLBACK),
+    secondaryCtaLabel: labelOrFallback(raw.secondaryCtaLabel, SPOTLIGHT_SECONDARY_CTA_FALLBACK),
     artistName: raw.artist.name,
     artistSlug: raw.artist.slug,
     countries,
+    countryCodes,
     genres,
     image,
     relatedPost,

@@ -1,0 +1,47 @@
+---
+/**
+ * Decorative Europe dot map for the homepage spotlight hero.
+ * One SVG group per country, keyed by ISO code. UK uses GB.
+ */
+import grid from '../data/europe-dots.json';
+
+interface Props {
+  highlightCodes?: string[];
+}
+
+const highlight = new Set(
+  (Astro.props.highlightCodes ?? []).map((code) => {
+    const iso = code.trim().toUpperCase();
+    return iso === 'UK' ? 'GB' : iso;
+  }),
+);
+
+const groups = Object.entries(grid.dots as Record<string, number[]>).map(([code, cells]) => {
+  const circles: string[] = [];
+  for (let n = 0; n < cells.length; n += 2) {
+    circles.push(`<circle cx="${cells[n] + 0.5}" cy="${cells[n + 1] + 0.5}" r="0.36"/>`);
+  }
+  return {
+    code,
+    highlight: highlight.has(code),
+    html: circles.join(''),
+  };
+});
+---
+
+<svg
+  class="zine-hero-map"
+  viewBox={`0 0 ${grid.nx} ${grid.ny}`}
+  role="img"
+  aria-label="Dot map of Europe"
+>
+  {
+    groups.map((group) => (
+      <g
+        class:list={['zine-hero-map-country', group.highlight && 'is-highlight']}
+        data-iso={group.code}
+        set:html={group.html}
+      />
+    ))
+  }
+</svg>

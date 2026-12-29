@@ -24,10 +24,36 @@ export const artistSpotlight = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      name: 'kicker',
+      title: 'Kicker',
+      type: 'string',
+      description: 'Optional. Orange sticker above the headline. If empty, the site uses "Artist spotlight".',
+      initialValue: 'Artist spotlight',
+      validation: (rule) => rule.max(32),
+    }),
+    defineField({
       name: 'headline',
       title: 'Headline',
       type: 'string',
       description: 'Optional. If empty, the site uses the artist name.',
+      validation: (rule) => rule.max(60),
+    }),
+    defineField({
+      name: 'ctaLabel',
+      title: 'Primary button label',
+      type: 'string',
+      description: 'Optional. Purple button that links to the artist page. If empty, the site uses "Read more".',
+      initialValue: 'Read more',
+      validation: (rule) => rule.max(24),
+    }),
+    defineField({
+      name: 'secondaryCtaLabel',
+      title: 'Secondary button label',
+      type: 'string',
+      description:
+        'Optional. White button that links to the countries page. If empty, the site uses "Explore Christian music from Europe".',
+      initialValue: 'Explore Christian music from Europe',
+      validation: (rule) => rule.max(40),
     }),
     defineField({
       name: 'intro',

@@ -1,4 +1,4 @@
-/* Street Zine / Sticker Pack. Phase 1: shell, homepage, artist pages.
+/* Street Zine / Sticker Pack. Shell, homepage, and the public page templates.
    Solid colours only. Sharp corners. Hard offset shadows. */
 
 :root {
@@ -307,7 +307,7 @@ body.legacy .tabbar a.on .ico {
   font-family: var(--zine-head);
 }
 
-/* Zine pages: homepage and artist template */
+/* Zine pages: homepage, artist, country, article, play, and 404 templates */
 html:has(body.zine) {
   color-scheme: light;
   background: var(--zine-white);
@@ -463,7 +463,18 @@ body.zine .dmap-mapbox {
 }
 
 body.zine .photo {
-  background-image: none;
+  background-color: var(--zine-white);
+  background-image: var(--zine-halftone);
+  background-size: 18px 18px;
+}
+
+body.zine .photo .pl b {
+  color: var(--zine-charcoal);
+  font-family: var(--zine-mono);
+}
+
+body.zine .photo .pl b:before {
+  border-color: var(--zine-charcoal);
 }
 
 body.zine .nr-card {
@@ -1535,4 +1546,382 @@ html[data-cme-theme="dark"] body.zine .acard a {
 
 html[data-cme-theme="dark"] .zine-tape {
   border-color: var(--zine-white);
+}
+
+/* Country pages reuse the artist hero. Keep the map card in the same sticker frame. */
+body.zine .country-hero-media,
+body.zine .country-hero-map {
+  background: var(--zine-charcoal);
+}
+
+body.zine .country-page .kicker {
+  transform: rotate(-1.5deg);
+}
+
+/* 404 */
+body.zine .miss {
+  padding-top: 48px;
+  padding-bottom: 80px;
+}
+
+body.zine .miss h1 {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  background: var(--zine-charcoal);
+  color: var(--zine-white);
+  font: 800 clamp(32px, 6vw, 64px)/0.95 var(--zine-head);
+  letter-spacing: -0.03em;
+  padding: 8px 16px 12px;
+  transform: rotate(-1deg);
+}
+
+/* Article template */
+body.zine .ahead {
+  padding-top: 36px;
+}
+
+body.zine .ahead h1 {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  background: var(--zine-charcoal);
+  color: var(--zine-white);
+  font: 800 clamp(28px, 5vw, 64px)/0.98 var(--zine-head);
+  letter-spacing: -0.03em;
+  padding: 8px 14px 12px;
+  margin: 16px 0 20px;
+  transform: rotate(-0.6deg);
+}
+
+body.zine .ahead .sf,
+body.zine .article-canvas .standfirst {
+  color: var(--zine-charcoal);
+  font-family: var(--zine-body);
+}
+
+body.zine .bl {
+  border-color: var(--zine-charcoal);
+}
+
+body.zine .who b,
+body.zine .txt p,
+body.zine .txt p.lede,
+body.zine .txt p.qq,
+body.zine .txt h2,
+body.zine .artist h4,
+body.zine .pq,
+body.zine .toc li.on,
+body.zine .toc li.done,
+body.zine .hero figcaption,
+body.zine .credits h3 {
+  color: var(--zine-charcoal);
+}
+
+body.zine .av {
+  border: 2px solid var(--zine-charcoal);
+  background: var(--zine-orange);
+}
+
+body.zine .toggle {
+  border: 2px solid var(--zine-charcoal);
+  background: var(--zine-white);
+}
+
+body.zine .toggle i.on,
+body.zine .toggle button.on {
+  background: var(--zine-purple);
+  color: var(--zine-white);
+}
+
+body.zine .hero img,
+body.zine .hero .ph-box,
+body.zine .artist .ph-box {
+  border: 3px solid var(--zine-charcoal);
+  box-shadow: 8px 8px 0 var(--zine-purple);
+}
+
+body.zine .hero figcaption,
+body.zine .toc ol,
+body.zine .pq,
+body.zine .credits,
+body.zine .embed {
+  border-color: var(--zine-charcoal);
+}
+
+body.zine .toc li {
+  color: var(--zine-charcoal);
+}
+
+body.zine .artist {
+  border-top-color: var(--zine-charcoal);
+  background: var(--zine-white);
+  border: 2px solid var(--zine-charcoal);
+  box-shadow: 6px 6px 0 var(--zine-charcoal);
+  padding: 14px;
+}
+
+body.zine .artist dt {
+  font-family: var(--zine-mono);
+  color: var(--zine-charcoal);
+}
+
+body.zine .embed {
+  background: var(--zine-white);
+  border: 2px solid var(--zine-charcoal);
+  box-shadow: 6px 6px 0 var(--zine-charcoal);
+}
+
+body.zine .q,
+body.zine .pq .mk {
+  color: var(--zine-orange);
+}
+
+/* Daily game. Teal stays off white surfaces. */
+body.zine .play-note,
+body.zine .play-date,
+body.zine .play-tries,
+body.zine .play-label,
+body.zine .play-group-label,
+body.zine .play-hint span,
+body.zine .play-prompt,
+body.zine .play-pick label,
+body.zine .play-score-label,
+body.zine .play-row summary span,
+body.zine .play-photo figcaption,
+body.zine .play-streak span,
+body.zine .play-next {
+  color: var(--zine-charcoal);
+  font-family: var(--zine-body);
+}
+
+body.zine .play-kicker,
+body.zine .play-frac,
+body.zine .play-score,
+body.zine .play-artist,
+body.zine .play-you,
+body.zine .play-streak b {
+  font-family: var(--zine-head);
+  color: var(--zine-charcoal);
+}
+
+body.zine .play-kicker,
+body.zine .play-streak-badge figcaption {
+  display: inline-flex;
+  background: var(--zine-orange);
+  color: var(--zine-charcoal);
+  border: 2px solid var(--zine-charcoal);
+  padding: 5px 8px 4px;
+  font-family: var(--zine-mono);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+body.zine .play-frac span,
+body.zine .play-score span,
+body.zine .play-link,
+body.zine .play-share-note {
+  color: var(--zine-purple);
+}
+
+body.zine .play-track i {
+  background: #d6d6d6;
+  border: 1px solid var(--zine-charcoal);
+}
+
+body.zine .play-track i.is-cur,
+body.zine .play-pip {
+  background: var(--zine-purple);
+}
+
+body.zine .play-chip,
+body.zine .play-tile,
+body.zine .play-hint,
+body.zine .play-mapbox,
+body.zine .play-pick select {
+  background: var(--zine-white);
+  color: var(--zine-charcoal);
+  border: 2px solid var(--zine-charcoal);
+  box-shadow: 4px 4px 0 var(--zine-charcoal);
+}
+
+body.zine .play-chip {
+  border-radius: 0;
+  font-family: var(--zine-mono);
+}
+
+body.zine .play-tile {
+  font-family: var(--zine-head);
+}
+
+body.zine .play-tile.is-hidden {
+  background: var(--zine-orange);
+  border-color: var(--zine-charcoal);
+  color: var(--zine-charcoal);
+}
+
+body.zine .play-map .dmap-c {
+  fill: #c8c8c8;
+}
+
+body.zine .play-map .dmap-c[role='button'] {
+  fill: #8a8a8a;
+}
+
+body.zine .play-map .dmap-c[role='button']:hover,
+body.zine .play-map .dmap-c[role='button']:focus-visible {
+  fill: var(--zine-purple);
+}
+
+body.zine .play-pick .btn,
+body.zine .play-actions .btn.ghost {
+  color: var(--zine-charcoal);
+  background: var(--zine-white);
+}
+
+body.zine .play-countries,
+body.zine .play-row summary b {
+  color: var(--zine-charcoal);
+}
+
+body.zine .play-review,
+body.zine .play-row,
+body.zine .play-streak {
+  border-color: var(--zine-charcoal);
+}
+
+body.zine .play-found {
+  color: var(--zine-charcoal);
+  background: var(--zine-orange);
+  display: inline-flex;
+  border: 2px solid var(--zine-charcoal);
+  padding: 4px 8px;
+  font-family: var(--zine-mono);
+}
+
+html[data-cme-theme="dark"] body.zine .miss h1,
+html[data-cme-theme="dark"] body.zine .ahead h1 {
+  box-shadow: inset 0 0 0 3px var(--zine-white);
+}
+
+html[data-cme-theme="dark"] body.zine .ahead .sf,
+html[data-cme-theme="dark"] body.zine .article-canvas .standfirst,
+html[data-cme-theme="dark"] body.zine .who b,
+html[data-cme-theme="dark"] body.zine .txt p,
+html[data-cme-theme="dark"] body.zine .txt p.lede,
+html[data-cme-theme="dark"] body.zine .txt p.qq,
+html[data-cme-theme="dark"] body.zine .txt h2,
+html[data-cme-theme="dark"] body.zine .artist h4,
+html[data-cme-theme="dark"] body.zine .pq,
+html[data-cme-theme="dark"] body.zine .toc li,
+html[data-cme-theme="dark"] body.zine .toc li.on,
+html[data-cme-theme="dark"] body.zine .toc li.done,
+html[data-cme-theme="dark"] body.zine .hero figcaption,
+html[data-cme-theme="dark"] body.zine .credits h3,
+html[data-cme-theme="dark"] body.zine .artist dt,
+html[data-cme-theme="dark"] body.zine .play-note,
+html[data-cme-theme="dark"] body.zine .play-date,
+html[data-cme-theme="dark"] body.zine .play-tries,
+html[data-cme-theme="dark"] body.zine .play-label,
+html[data-cme-theme="dark"] body.zine .play-group-label,
+html[data-cme-theme="dark"] body.zine .play-hint span,
+html[data-cme-theme="dark"] body.zine .play-prompt,
+html[data-cme-theme="dark"] body.zine .play-pick label,
+html[data-cme-theme="dark"] body.zine .play-score-label,
+html[data-cme-theme="dark"] body.zine .play-row summary span,
+html[data-cme-theme="dark"] body.zine .play-row summary b,
+html[data-cme-theme="dark"] body.zine .play-photo figcaption,
+html[data-cme-theme="dark"] body.zine .play-streak span,
+html[data-cme-theme="dark"] body.zine .play-next,
+html[data-cme-theme="dark"] body.zine .play-frac,
+html[data-cme-theme="dark"] body.zine .play-score,
+html[data-cme-theme="dark"] body.zine .play-artist,
+html[data-cme-theme="dark"] body.zine .play-you,
+html[data-cme-theme="dark"] body.zine .play-streak b,
+html[data-cme-theme="dark"] body.zine .play-countries {
+  color: var(--zine-white);
+}
+
+html[data-cme-theme="dark"] body.zine .bl,
+html[data-cme-theme="dark"] body.zine .hero figcaption,
+html[data-cme-theme="dark"] body.zine .toc ol,
+html[data-cme-theme="dark"] body.zine .pq,
+html[data-cme-theme="dark"] body.zine .credits,
+html[data-cme-theme="dark"] body.zine .play-review,
+html[data-cme-theme="dark"] body.zine .play-row,
+html[data-cme-theme="dark"] body.zine .play-streak,
+html[data-cme-theme="dark"] body.zine .hero img,
+html[data-cme-theme="dark"] body.zine .hero .ph-box,
+html[data-cme-theme="dark"] body.zine .artist,
+html[data-cme-theme="dark"] body.zine .embed,
+html[data-cme-theme="dark"] body.zine .play-chip,
+html[data-cme-theme="dark"] body.zine .play-tile,
+html[data-cme-theme="dark"] body.zine .play-hint,
+html[data-cme-theme="dark"] body.zine .play-mapbox,
+html[data-cme-theme="dark"] body.zine .play-pick select,
+html[data-cme-theme="dark"] body.zine .toggle {
+  border-color: var(--zine-white);
+}
+
+html[data-cme-theme="dark"] body.zine .artist,
+html[data-cme-theme="dark"] body.zine .embed,
+html[data-cme-theme="dark"] body.zine .play-chip,
+html[data-cme-theme="dark"] body.zine .play-tile,
+html[data-cme-theme="dark"] body.zine .play-hint,
+html[data-cme-theme="dark"] body.zine .play-pick select,
+html[data-cme-theme="dark"] body.zine .toggle {
+  background: var(--zine-charcoal);
+  color: var(--zine-white);
+  box-shadow: 6px 6px 0 var(--zine-white);
+}
+
+html[data-cme-theme="dark"] body.zine .play-tile.is-hidden {
+  background: var(--zine-orange);
+  color: var(--zine-charcoal);
+  border-color: var(--zine-white);
+}
+
+html[data-cme-theme="dark"] body.zine .play-kicker,
+html[data-cme-theme="dark"] body.zine .play-found,
+html[data-cme-theme="dark"] body.zine .play-streak-badge figcaption {
+  color: var(--zine-charcoal);
+  border-color: var(--zine-white);
+}
+
+html[data-cme-theme="dark"] body.zine .photo .pl b {
+  color: var(--zine-white);
+}
+
+html[data-cme-theme="dark"] body.zine .photo .pl b:before {
+  border-color: var(--zine-white);
+}
+
+html[data-cme-theme="dark"] body.zine .play-mapbox {
+  background: var(--zine-charcoal);
+}
+
+html[data-cme-theme="dark"] body.zine .play-map .dmap-c {
+  fill: #8a8a8a;
+}
+
+html[data-cme-theme="dark"] body.zine .play-map .dmap-c[role='button'] {
+  fill: #d0d0d0;
+}
+
+html[data-cme-theme="dark"] body.zine .play-frac span,
+html[data-cme-theme="dark"] body.zine .play-score span,
+html[data-cme-theme="dark"] body.zine .play-link,
+html[data-cme-theme="dark"] body.zine .play-share-note {
+  color: var(--zine-teal);
+}
+
+html[data-cme-theme="dark"] body.zine .play-pick .btn,
+html[data-cme-theme="dark"] body.zine .play-actions .btn.ghost {
+  color: var(--zine-white);
+  background: var(--zine-charcoal);
+}
+
+html[data-cme-theme="dark"] body.zine .country-hero-map {
+  background: var(--zine-charcoal);
 }

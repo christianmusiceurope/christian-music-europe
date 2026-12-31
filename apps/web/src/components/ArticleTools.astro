@@ -11,7 +11,7 @@ const { listenHref } = Astro.props;
   {listenHref && <a class="btn ghost" href={listenHref}>&#9654;&nbsp; Listen</a>}
   <span class="toggle">
     <span>Aa</span>
-    <button class="on" type="button" data-theme-value="dark" aria-pressed="true">Dark</button>
+    <button type="button" data-theme-value="dark" aria-pressed="false">Dark</button>
     <button type="button" data-theme-value="light" aria-pressed="false">Light</button>
   </span>
 </div>
@@ -43,15 +43,37 @@ const { listenHref } = Astro.props;
     }
   });
 
-  document.querySelectorAll('[data-theme-value]').forEach((button) => {
+  const themeButtons = document.querySelectorAll('[data-theme-value]');
+
+  function syncArticleTheme() {
+    const theme = document.documentElement.dataset.cmeTheme === 'dark' ? 'dark' : 'light';
+    themeButtons.forEach((button) => {
+      const selected = button.getAttribute('data-theme-value') === theme;
+      button.classList.toggle('on', selected);
+      button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+  }
+
+  syncArticleTheme();
+
+  themeButtons.forEach((button) => {
     button.addEventListener('click', () => {
       const value = button.getAttribute('data-theme-value') === 'light' ? 'light' : 'dark';
-      if (value === 'light') document.documentElement.dataset.theme = 'light';
-      else delete document.documentElement.dataset.theme;
-      document.querySelectorAll('[data-theme-value]').forEach((other) => {
-        const selected = other === button;
-        other.classList.toggle('on', selected);
-        other.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      document.documentElement.dataset.cmeTheme = value;
+      document.documentElement.style.colorScheme = value;
+      try {
+        localStorage.setItem('cme-theme', value);
+      } catch {
+        /* Private mode can block storage. The page theme still switches. */
+      }
+      syncArticleTheme();
+      const dark = value === 'dark';
+      document.querySelectorAll('[data-theme-toggle]').forEach((toggle) => {
+        if (!(toggle instanceof HTMLButtonElement)) return;
+        toggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        toggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+        const label = toggle.querySelector('[data-theme-toggle-label]');
+        if (label) label.textContent = dark ? 'Light' : 'Dark';
       });
     });
   });

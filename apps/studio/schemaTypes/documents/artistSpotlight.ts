@@ -24,10 +24,52 @@ export const artistSpotlight = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      name: 'kicker',
+      title: 'Kicker',
+      type: 'string',
+      description: 'Optional. Orange sticker above the headline. If empty, the site uses "Artist spotlight".',
+      initialValue: 'Artist spotlight',
+      validation: (rule) => rule.max(32),
+    }),
+    defineField({
       name: 'headline',
       title: 'Headline',
       type: 'string',
       description: 'Optional. If empty, the site uses the artist name.',
+      validation: (rule) => rule.max(60),
+    }),
+    defineField({
+      name: 'ctaLabel',
+      title: 'Primary button label',
+      type: 'string',
+      description: 'Optional. Label on the purple button. If empty, the site uses "Read more".',
+      initialValue: 'Read more',
+      validation: (rule) => rule.max(24),
+    }),
+    defineField({
+      name: 'ctaUrl',
+      title: 'CTA link',
+      type: 'url',
+      description:
+        'Optional. Link for the purple button. Use a site path starting with / or an https:// URL. If empty, the button links to the spotlight artist page.',
+      validation: (rule) => rule.uri({allowRelative: true, scheme: ['http', 'https']}),
+    }),
+    defineField({
+      name: 'secondaryCtaLabel',
+      title: 'Secondary button label',
+      type: 'string',
+      description:
+        'Optional. Label on the white button. If empty, the site uses "Explore Christian music from Europe".',
+      initialValue: 'Explore Christian music from Europe',
+      validation: (rule) => rule.max(40),
+    }),
+    defineField({
+      name: 'secondaryCtaUrl',
+      title: 'Secondary CTA link',
+      type: 'url',
+      description:
+        'Optional. Link for the white button. Use a site path starting with / or an https:// URL. If empty, the button links to /countries/.',
+      validation: (rule) => rule.uri({allowRelative: true, scheme: ['http', 'https']}),
     }),
     defineField({
       name: 'intro',

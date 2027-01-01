@@ -1,4 +1,5 @@
 ---
+import PlayEntry from '../../components/PlayEntry.astro';
 import EuropeDotMap from '../../components/EuropeDotMap.astro';
 import Layout from '../../layouts/Layout.astro';
 import { getMapData } from '../../lib/map';
@@ -13,5 +14,8 @@ const data = await getMapData();
   current="countries"
   tab="discover"
 >
+  <div class="wrap play-entry-wrap">
+    <PlayEntry />
+  </div>
   <EuropeDotMap data={data} deepLink />
 </Layout>

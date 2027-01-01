@@ -533,6 +533,37 @@ button.meta {
   object-position: center center;
 }
 
+/* Country page hero: dot map of Europe with the country in orange, flag in the top-right corner. */
+.country-hero-media {
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  background: #121212;
+}
+
+.country-hero-media::before {
+  display: none;
+}
+
+.country-hero-map {
+  position: absolute;
+  inset: 8px 0 0;
+  padding: 7% 6% 6%;
+}
+
+.country-hero-map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.country-hero-flag {
+  width: 96px;
+  height: 96px;
+  top: 28px;
+  right: 24px;
+  border-width: 4px;
+}
+
 .permission-pending {
   position: absolute;
   z-index: 2;
@@ -883,7 +914,8 @@ html[data-theme="light"] .article-canvas .toc ol {
   background: var(--orange);
   margin: 18px 0 16px;
 }
-.spotlight h1 {
+.spotlight h1,
+.spotlight h2 {
   font: 800 80px/0.92 var(--head);
   letter-spacing: -0.03em;
   margin: 0 0 22px;
@@ -1064,6 +1096,21 @@ html[data-theme="light"] .article-canvas .toc ol {
     right: 16px;
   }
 
+  .country-hero-media {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1 / 1;
+    padding: 0;
+  }
+
+  .country-hero-flag {
+    width: 64px;
+    height: 64px;
+    top: 20px;
+    right: 14px;
+    border-width: 3px;
+  }
+
   .artist-hero-copy {
     max-width: none;
   }
@@ -1158,7 +1205,8 @@ html[data-theme="light"] .article-canvas .toc ol {
   .spotlight .copy {
     padding: 22px 0 0;
   }
-  .spotlight h1 {
+  .spotlight h1,
+  .spotlight h2 {
     font-size: 52px;
     line-height: 0.98;
     margin: 0 0 16px;
@@ -1242,7 +1290,13 @@ a.channel-card:focus-visible {
 .channel-card .excerpt {
   font: 500 16px/1.45 var(--body);
   color: var(--muted);
-  flex: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  max-height: calc(1.45em * 3);
 }
 
 .channel-card .view {
@@ -1254,6 +1308,7 @@ a.channel-card:focus-visible {
   text-decoration-color: var(--purple);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
+  margin-top: auto;
 }
 
 .channel-follow {

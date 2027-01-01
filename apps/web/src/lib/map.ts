@@ -1,8 +1,10 @@
 import { defineQuery } from 'groq';
 import grid from '../data/europe-dots.json';
 import cityLookup from '../data/venue-cities.json';
+import { projectToGrid } from './country-map';
+import { eventCalendarDate } from './dates';
 import { imageIsUsable } from './images';
-import { contentSource, sanityClient } from './sanity';
+import { ARTIST_PAGE_SLUG, contentSource, LISTED_ARTIST, sanityClient } from './sanity';
 import type { LicensedImage } from './types';
 
 /**
@@ -29,7 +31,7 @@ export const MAP_COUNTRIES_QUERY = defineQuery(/* groq */ `
 `);
 
 export const MAP_ARTISTS_QUERY = defineQuery(/* groq */ `
-  *[_type == "artist" && defined(slug.current)] | order(name asc){
+  *[_type == "artist" && defined(slug.current) && ${LISTED_ARTIST}] | order(name asc){
     name,
     "slug": slug.current,
     "countries": countryAssociations[].country->{ isoCode, europeanEditorialScope },
@@ -54,15 +56,15 @@ export const MAP_EVENTS_QUERY = defineQuery(/* groq */ `
 `);
 
 export const MAP_RELEASES_QUERY = defineQuery(/* groq */ `
-  *[_type == "release" && defined(releaseDate) && releaseDate >= $since && defined(primaryArtist)]
+  *[_type == "release" && defined(releaseDate) && releaseDate >= $since && defined(primaryArtist) && primaryArtist->${LISTED_ARTIST}]
     | order(releaseDate desc, title asc){
     _id,
     title,
     releaseType,
     releaseDate,
     "cover": coverArtwork{ rightsStatus, "url": asset->url },
-    "artists": [primaryArtist->{ name, "slug": slug.current, "countries": countryAssociations[].country->{ isoCode, europeanEditorialScope } }]
-      + coalesce(additionalArtists[]->{ name, "slug": slug.current, "countries": countryAssociations[].country->{ isoCode, europeanEditorialScope } }, [])
+    "artists": [primaryArtist->{ name, "slug": ${ARTIST_PAGE_SLUG}, "countries": countryAssociations[].country->{ isoCode, europeanEditorialScope } }]
+      + coalesce(additionalArtists[]->{ name, "slug": ${ARTIST_PAGE_SLUG}, "countries": countryAssociations[].country->{ isoCode, europeanEditorialScope } }, [])
   }
 `);
 
@@ -147,18 +149,6 @@ export type MapData = {
 
 const MAP_ALIAS: Record<string, string> = { VA: 'IT' };
 
-type Grid = typeof grid;
-
-function project(lat: number, lng: number, g: Grid): { fi: number; fj: number } {
-  const { lon0, lat0, radiusKm, xmin, ymax } = g.projection;
-  const rad = Math.PI / 180;
-  const l = lng * rad, p = lat * rad, l0 = lon0 * rad, p0 = lat0 * rad;
-  const k = Math.sqrt(2 / (1 + Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l - l0)));
-  const x = radiusKm * k * Math.cos(p) * Math.sin(l - l0);
-  const y = radiusKm * k * (Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l - l0));
-  return { fi: (x - xmin) / g.spacingKm, fj: (ymax - y) / g.spacingKm };
-}
-
 /** Flattened dot order: countries in key order, cells in file order. Same order the page renders. */
 export function dotOffsets(dots: Record<string, number[]>): Record<string, number> {
   const offsets: Record<string, number> = {};
@@ -173,7 +163,7 @@ export function dotOffsets(dots: Record<string, number[]>): Record<string, numbe
 function nearestDot(code: string, lat: number, lng: number): number | null {
   const cells = (grid.dots as Record<string, number[]>)[code];
   if (!cells) return null;
-  const { fi, fj } = project(lat, lng, grid);
+  const { fi, fj } = projectToGrid(lat, lng);
   let best = -1, bestD = Infinity;
   for (let n = 0; n < cells.length; n += 2) {
     const d = (cells[n] + 0.5 - fi) ** 2 + (cells[n + 1] + 0.5 - fj) ** 2;
@@ -279,7 +269,8 @@ export async function getMapData(): Promise<MapData> {
   for (const e of rawEvents ?? []) {
     const v = e.venue;
     const code = v?.country?.isoCode?.toUpperCase();
-    if (!e.title || !e.startDateTime || !v?.city || !code || !v.country?.europeanEditorialScope) continue;
+    const start = eventCalendarDate(e.startDateTime, e.timezone);
+    if (!e.title || !start || !v?.city || !code || !v.country?.europeanEditorialScope) continue;
     let lat = v.location?.lat, lng = v.location?.lng;
     if (typeof lat !== 'number' || typeof lng !== 'number') {
       const hit = lookup[`${code}:${v.city.trim().toLowerCase()}`];
@@ -294,7 +285,7 @@ export async function getMapData(): Promise<MapData> {
     events.push({
       id: e._id,
       title: e.title,
-      start: e.startDateTime,
+      start,
       timeZone: e.timezone,
       venue: v.name ?? '',
       city: v.city,

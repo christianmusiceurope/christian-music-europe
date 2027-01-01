@@ -37,6 +37,17 @@ Once Cloudflare Workers Builds is connected to this GitHub repository, every pus
 
 Leave `PUBLIC_CME_NEWSLETTER`, `PUBLIC_CME_SOCIAL_STRIP_PREVIEW` and `PUBLIC_CME_ALLOW_PENDING_IMAGES` unset. Leave the API token on Cloudflare’s automatically generated token.
 
+### Opening soon page
+
+`apps/web/wrangler.jsonc` sets the Worker variable `CME_OPENING_SOON`. Workers Builds applies that value on the next deploy from `main`. It is not a build variable.
+
+| Value | What visitors see |
+| --- | --- |
+| `true` | `christianmusiceurope.com` and `www.christianmusiceurope.com` get the opening soon page on every path. The workers.dev preview, and any other host, keep the full site. |
+| `false` | Every host gets the full site. |
+
+Opening the full site on the public domain means changing that value to `false`. The page sends `noindex`. It is also at `/opening-soon/` on the preview host, so the design can be checked before the domain points here. This repository does not attach the domain.
+
 To trigger a rebuild after a Sanity publish, add a Deploy Hook for the `main` branch under Settings → Builds → Deploy Hooks, then point a Sanity webhook at that URL. That hook is not created yet.
 
 To deploy the already-built `apps/web/dist` folder from a laptop (optional, not the usual path):

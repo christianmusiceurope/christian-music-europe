@@ -3,7 +3,8 @@
  * Homepage. Every block reads published Sanity documents and hides when empty.
  * There is no demo or hardcoded content on this page.
  */
-import ArtistSpotlight from '../components/ArtistSpotlight.astro';
+import HomeHero from '../components/HomeHero.astro';
+import PlayEntry from '../components/PlayEntry.astro';
 import EuropeDotMap from '../components/EuropeDotMap.astro';
 import HomeReleases from '../components/HomeReleases.astro';
 import LatestArticles from '../components/LatestArticles.astro';
@@ -11,11 +12,13 @@ import Layout from '../layouts/Layout.astro';
 import LiveInEurope from '../components/LiveInEurope.astro';
 import NewsletterBand from '../components/NewsletterBand.astro';
 import SocialChannels from '../components/SocialChannels.astro';
+import { heroFromSpotlight } from '../lib/hero';
 import { getHomeContent } from '../lib/home';
 import { getMapData } from '../lib/map';
 import { getCurrentSpotlight } from '../lib/spotlight';
 
 const [spotlight, mapData, home] = await Promise.all([getCurrentSpotlight(), getMapData(), getHomeContent()]);
+const hero = heroFromSpotlight(spotlight);
 ---
 
 <Layout
@@ -24,8 +27,9 @@ const [spotlight, mapData, home] = await Promise.all([getCurrentSpotlight(), get
   header="home"
   current="home"
   tab="home"
+  theme="zine"
 >
-  {spotlight && <ArtistSpotlight spotlight={spotlight} />}
+  <HomeHero hero={hero} />
 
   <HomeReleases releases={home.releases} />
 
@@ -42,4 +46,8 @@ const [spotlight, mapData, home] = await Promise.all([getCurrentSpotlight(), get
   <LatestArticles articles={home.articles} />
 
   <NewsletterBand />
+
+  <div class="wrap play-entry-wrap play-entry-home">
+    <PlayEntry />
+  </div>
 </Layout>

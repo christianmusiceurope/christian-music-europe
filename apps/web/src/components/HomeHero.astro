@@ -1,0 +1,88 @@
+---
+import HeroEuropeMap from './HeroEuropeMap.astro';
+import type { HeroView } from '../lib/hero';
+import { chooseHeroPhotoPlacement, heroMinHeightForPlacement } from '../lib/hero-photo-pos';
+
+interface Props {
+  hero: HeroView;
+}
+
+const { hero } = Astro.props;
+const countryTape = hero.mode === 'spotlight' ? hero.countries.join(' / ') : '';
+const genreTape = hero.mode === 'spotlight' ? hero.genres.join(' · ') : '';
+const placement = hero.mode === 'spotlight' ? chooseHeroPhotoPlacement(hero.countryCodes) : undefined;
+const heroStyle = placement
+  ? `--photo-shift-x: ${placement.shiftX}px; --photo-shift-y: ${placement.shiftY}px; --photo-scale: ${placement.scale}; --hero-fit: ${heroMinHeightForPlacement(placement)}px; --hero-fit-sm: ${heroMinHeightForPlacement(placement, 1200)}px;`
+  : undefined;
+---
+
+<section
+  class:list={['zine-hero', hero.mode === 'spotlight' ? 'is-spotlight' : 'is-fallback']}
+  aria-labelledby="zine-hero-title"
+  data-photo-pos={placement?.pos}
+  data-narrow-copy={placement?.narrowCopy ? 'true' : undefined}
+  style={heroStyle}
+>
+  {
+    hero.mode === 'spotlight' && (
+      <HeroEuropeMap highlightCodes={hero.countryCodes} />
+    )
+  }
+
+  {
+    hero.mode === 'spotlight' ? (
+      <>
+        <div class="zine-hero-kicker">
+          <a class="zine-stamp zine-stamp-orange" href={hero.kickerHref}>{hero.kicker}</a>
+          <p class="zine-hero-date">{hero.dateLabel}</p>
+        </div>
+        <h1 id="zine-hero-title" class="zine-hero-title">
+          <span class="zine-cut zine-cut-purple">{hero.headline}</span>
+        </h1>
+        {hero.intro && <p class="zine-hero-intro">{hero.intro}</p>}
+        <div class="zine-hero-actions">
+          <a
+            class="zine-btn zine-btn-purple"
+            href={hero.ctaHref}
+            target={hero.ctaExternal ? '_blank' : undefined}
+            rel={hero.ctaExternal ? 'noopener noreferrer' : undefined}
+          >{hero.ctaLabel}</a>
+          <a
+            class="zine-btn zine-btn-white"
+            href={hero.secondaryCtaHref}
+            target={hero.secondaryCtaExternal ? '_blank' : undefined}
+            rel={hero.secondaryCtaExternal ? 'noopener noreferrer' : undefined}
+          >{hero.secondaryCtaLabel}</a>
+        </div>
+        <div class="zine-hero-media">
+          {
+            hero.image?.url ? (
+              <figure class="zine-hero-photo">
+                <img src={hero.image.url} alt={hero.image.alt || hero.headline} />
+              </figure>
+            ) : null
+          }
+          {hero.image?.credit && <p class="zine-hero-credit">Photo: {hero.image.credit}</p>}
+          {
+            (countryTape || genreTape) && (
+              <div class="zine-hero-tapes">
+                {countryTape && <p class="zine-tape">{countryTape}</p>}
+                {genreTape && <p class="zine-tape zine-tape-orange">{genreTape}</p>}
+              </div>
+            )
+          }
+        </div>
+      </>
+    ) : (
+      <div class="zine-hero-copy">
+        <h1 id="zine-hero-title" class="zine-hero-title">
+          <span class="zine-cut zine-cut-charcoal">{hero.headlineLines[0]}</span>
+          <span class="zine-cut zine-cut-purple">{hero.headlineLines[1]}</span>
+        </h1>
+        <div class="zine-hero-actions">
+          <a class="zine-btn zine-btn-purple" href={hero.ctaHref}>{hero.ctaLabel}</a>
+        </div>
+      </div>
+    )
+  }
+</section>

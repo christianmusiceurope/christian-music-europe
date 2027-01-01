@@ -58,6 +58,8 @@ export type CountryAssociationView = {
   name: string;
   slug?: string;
   isoCode?: string;
+  /** True when the country has a public country page. */
+  europeanEditorialScope?: boolean;
   relationshipType: string;
   relationshipLabel: string;
   primary: boolean;
@@ -201,10 +203,18 @@ export type ArticleDocument = {
 
 export type SpotlightView = {
   startDateLabel: string;
+  heroDateLabel: string;
+  kicker: string;
   headline: string;
   intro?: string;
+  ctaLabel: string;
+  ctaUrl?: string;
+  secondaryCtaLabel: string;
+  secondaryCtaUrl?: string;
+  artistName: string;
   artistSlug: string;
   countries: string[];
+  countryCodes: string[];
   genres: string[];
   image?: LicensedImage;
   relatedPost?: { title: string; url: string };

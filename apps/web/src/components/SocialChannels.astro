@@ -22,13 +22,15 @@ interface Props {
   followHref?: string;
   /** Posts only, with no companion column or wide Follow CME strip. Used on the artist page grid. */
   postsOnly?: boolean;
+  /** How many posts the posts-only grid shows. Artist pages keep the default; country pages show up to 8. */
+  postsOnlyLimit?: number;
 }
 
-const { posts, events, articles, eventsHref = '#events', followHref = FOLLOW_CME_HREF, postsOnly = false } = Astro.props;
+const { posts, events, articles, eventsHref = '#events', followHref = FOLLOW_CME_HREF, postsOnly = false, postsOnlyLimit = WIDE_POST_LIMIT } = Astro.props;
 const layout = postsOnly ? (posts.length > 0 ? 'pair' : 'hidden') : socialLayout(posts.length);
 const companion = !postsOnly && layout === 'pair' ? (Astro.props.companion ?? resolveCompanion({ events, articles })) : undefined;
 const widePosts = posts.slice(0, WIDE_POST_LIMIT);
-const gridPosts = posts.slice(0, WIDE_POST_LIMIT);
+const gridPosts = posts.slice(0, postsOnlyLimit);
 
 function ticketLabel(status: string | undefined): string {
   if (status === 'on_sale') return 'On sale';

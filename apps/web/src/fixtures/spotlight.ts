@@ -6,7 +6,7 @@ import type { SpotlightRecord } from '../lib/spotlight';
  */
 export const sondaeSpotlightFixture: SpotlightRecord = {
   _id: 'fixture.artistSpotlight-sondae',
-  startDate: '2026-11-10',
+  startDate: '2026-11-11',
   artist: {
     _id: 'artist-sondae',
     name: 'Sondae',
@@ -34,8 +34,8 @@ export const sondaeSpotlightFixture: SpotlightRecord = {
       url: 'https://cdn.sanity.io/images/rg6onak7/production/7d08103b10cf2d19fc3ad7c4e4052dd6a3173f83-1800x1202.jpg',
     },
     countryAssociations: [
-      { country: { name: 'Portugal', slug: 'portugal' } },
-      { country: { name: 'United Kingdom', slug: 'united-kingdom' } },
+      { country: { _id: 'country-pt', name: 'Portugal', slug: 'portugal', isoCode: 'PT' } },
+      { country: { _id: 'country-gb', name: 'United Kingdom', slug: 'united-kingdom', isoCode: 'GB' } },
     ],
     genres: [
       { _id: 'genre-r-and-b', name: 'R&B', slug: 'r-and-b' },

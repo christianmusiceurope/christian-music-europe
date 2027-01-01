@@ -1,0 +1,358 @@
+{
+  "_comment": "Country hashtags for socialPost.countries. A hashtag matches when, ignoring case, accents, spaces and punctuation, it equals the country name or one of its aliases. Aliases are only the obvious ones: native name and demonym. #Finlandia is deliberately not a Finland alias (it is a tune). European editorial scope countries only. Document ids are country-<iso code in lowercase>.",
+  "countries": [
+    {
+      "iso": "AL",
+      "name": "Albania",
+      "aliases": [
+        "shqiperia",
+        "albanian"
+      ]
+    },
+    {
+      "iso": "AD",
+      "name": "Andorra",
+      "aliases": [
+        "andorran"
+      ]
+    },
+    {
+      "iso": "AT",
+      "name": "Austria",
+      "aliases": [
+        "osterreich",
+        "austrian"
+      ]
+    },
+    {
+      "iso": "BY",
+      "name": "Belarus",
+      "aliases": [
+        "belarusian"
+      ]
+    },
+    {
+      "iso": "BE",
+      "name": "Belgium",
+      "aliases": [
+        "belgique",
+        "belgie",
+        "belgian"
+      ]
+    },
+    {
+      "iso": "BA",
+      "name": "Bosnia and Herzegovina",
+      "aliases": [
+        "bosnia",
+        "bosnian"
+      ]
+    },
+    {
+      "iso": "BG",
+      "name": "Bulgaria",
+      "aliases": [
+        "bulgarian"
+      ]
+    },
+    {
+      "iso": "HR",
+      "name": "Croatia",
+      "aliases": [
+        "hrvatska",
+        "croatian"
+      ]
+    },
+    {
+      "iso": "CY",
+      "name": "Cyprus",
+      "aliases": [
+        "cypriot"
+      ]
+    },
+    {
+      "iso": "CZ",
+      "name": "Czechia",
+      "aliases": [
+        "czechrepublic",
+        "cesko",
+        "czech"
+      ]
+    },
+    {
+      "iso": "DK",
+      "name": "Denmark",
+      "aliases": [
+        "danmark",
+        "danish"
+      ]
+    },
+    {
+      "iso": "EE",
+      "name": "Estonia",
+      "aliases": [
+        "eesti",
+        "estonian"
+      ]
+    },
+    {
+      "iso": "FI",
+      "name": "Finland",
+      "aliases": [
+        "suomi",
+        "finnish",
+        "finnishmusic"
+      ]
+    },
+    {
+      "iso": "FR",
+      "name": "France",
+      "aliases": [
+        "french"
+      ]
+    },
+    {
+      "iso": "DE",
+      "name": "Germany",
+      "aliases": [
+        "deutschland",
+        "german"
+      ]
+    },
+    {
+      "iso": "GR",
+      "name": "Greece",
+      "aliases": [
+        "hellas",
+        "greek"
+      ]
+    },
+    {
+      "iso": "HU",
+      "name": "Hungary",
+      "aliases": [
+        "magyarorszag",
+        "hungarian"
+      ]
+    },
+    {
+      "iso": "IS",
+      "name": "Iceland",
+      "aliases": [
+        "icelandic"
+      ]
+    },
+    {
+      "iso": "IE",
+      "name": "Ireland",
+      "aliases": [
+        "eire",
+        "irish"
+      ]
+    },
+    {
+      "iso": "IT",
+      "name": "Italy",
+      "aliases": [
+        "italia",
+        "italian"
+      ]
+    },
+    {
+      "iso": "XK",
+      "name": "Kosovo",
+      "aliases": [
+        "kosova",
+        "kosovar"
+      ]
+    },
+    {
+      "iso": "LV",
+      "name": "Latvia",
+      "aliases": [
+        "latvija",
+        "latvian"
+      ]
+    },
+    {
+      "iso": "LI",
+      "name": "Liechtenstein",
+      "aliases": []
+    },
+    {
+      "iso": "LT",
+      "name": "Lithuania",
+      "aliases": [
+        "lietuva",
+        "lithuanian"
+      ]
+    },
+    {
+      "iso": "LU",
+      "name": "Luxembourg",
+      "aliases": [
+        "luxembourgish"
+      ]
+    },
+    {
+      "iso": "MT",
+      "name": "Malta",
+      "aliases": [
+        "maltese"
+      ]
+    },
+    {
+      "iso": "MD",
+      "name": "Moldova",
+      "aliases": [
+        "moldovan"
+      ]
+    },
+    {
+      "iso": "MC",
+      "name": "Monaco",
+      "aliases": [
+        "monegasque"
+      ]
+    },
+    {
+      "iso": "ME",
+      "name": "Montenegro",
+      "aliases": [
+        "crnagora",
+        "montenegrin"
+      ]
+    },
+    {
+      "iso": "NL",
+      "name": "Netherlands",
+      "aliases": [
+        "nederland",
+        "holland",
+        "dutch"
+      ]
+    },
+    {
+      "iso": "MK",
+      "name": "North Macedonia",
+      "aliases": []
+    },
+    {
+      "iso": "NO",
+      "name": "Norway",
+      "aliases": [
+        "norge",
+        "norwegian"
+      ]
+    },
+    {
+      "iso": "PL",
+      "name": "Poland",
+      "aliases": [
+        "polska",
+        "polish"
+      ]
+    },
+    {
+      "iso": "PT",
+      "name": "Portugal",
+      "aliases": [
+        "portuguese"
+      ]
+    },
+    {
+      "iso": "RO",
+      "name": "Romania",
+      "aliases": [
+        "romanian"
+      ]
+    },
+    {
+      "iso": "SM",
+      "name": "San Marino",
+      "aliases": [
+        "sammarinese"
+      ]
+    },
+    {
+      "iso": "RS",
+      "name": "Serbia",
+      "aliases": [
+        "srbija",
+        "serbian"
+      ]
+    },
+    {
+      "iso": "SK",
+      "name": "Slovakia",
+      "aliases": [
+        "slovensko",
+        "slovak",
+        "slovakian"
+      ]
+    },
+    {
+      "iso": "SI",
+      "name": "Slovenia",
+      "aliases": [
+        "slovenija",
+        "slovenian"
+      ]
+    },
+    {
+      "iso": "ES",
+      "name": "Spain",
+      "aliases": [
+        "espana",
+        "spanish"
+      ]
+    },
+    {
+      "iso": "SE",
+      "name": "Sweden",
+      "aliases": [
+        "sverige",
+        "swedish"
+      ]
+    },
+    {
+      "iso": "CH",
+      "name": "Switzerland",
+      "aliases": [
+        "schweiz",
+        "suisse",
+        "svizzera",
+        "swiss"
+      ]
+    },
+    {
+      "iso": "UA",
+      "name": "Ukraine",
+      "aliases": [
+        "ukraina",
+        "ukrainian"
+      ]
+    },
+    {
+      "iso": "GB",
+      "name": "United Kingdom",
+      "aliases": [
+        "uk",
+        "britain",
+        "greatbritain",
+        "british",
+        "england",
+        "scotland",
+        "wales",
+        "northernireland"
+      ]
+    },
+    {
+      "iso": "VA",
+      "name": "Vatican City",
+      "aliases": [
+        "vatican"
+      ]
+    }
+  ]
+}

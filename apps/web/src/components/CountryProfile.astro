@@ -6,6 +6,19 @@ import SocialChannels from './SocialChannels.astro';
 import { countryMapSvg } from '../lib/country-map';
 import { COUNTRY_POST_LIMIT, type CountryPageData } from '../lib/countries';
 
+function artistInitials(name: string): string {
+  return (
+    name
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase() || '?'
+  );
+}
+
 interface Props {
   country: CountryPageData;
 }
@@ -62,7 +75,7 @@ const showPosts = country.socialPosts.length > 0;
                   {artist.image?.url ? (
                     <img class="acard-photo" src={artist.image.url} alt={artist.image.alt ?? ''} width="400" height="400" loading="lazy" decoding="async" />
                   ) : (
-                    <div class="acard-photo is-empty" aria-hidden="true" />
+                    <div class="acard-photo is-empty" aria-hidden="true">{artistInitials(artist.name)}</div>
                   )}
                   <h3>{artist.name}</h3>
                   {artist.genres.length > 0 && <p class="g">{artist.genres.join(' · ')}</p>}
